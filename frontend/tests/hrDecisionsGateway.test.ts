@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { loadHrDecisions, persistHrDecisions } from '@/hr/hrDecisionsGateway';
 
-vi.mock('@/common/storage/hrDecisionsStorage', () => ({
+vi.mock('@/common/hrDecisionsStorage', () => ({
   readHrDecisions: vi.fn(() => ({
     'candidate-1': {
       candidateId: 'candidate-1',
@@ -17,7 +17,7 @@ vi.mock('@/common/storage/hrDecisionsStorage', () => ({
 
 describe('hrDecisionsGateway', () => {
   it('loads decisions through storage boundary', async () => {
-    const storage = await import('@/common/storage/hrDecisionsStorage');
+    const storage = await import('@/common/hrDecisionsStorage');
 
     expect(loadHrDecisions()).toEqual({
       'candidate-1': {
@@ -32,7 +32,7 @@ describe('hrDecisionsGateway', () => {
   });
 
   it('persists decisions through storage boundary', async () => {
-    const storage = await import('@/common/storage/hrDecisionsStorage');
+    const storage = await import('@/common/hrDecisionsStorage');
     const decisions = {
       'candidate-2': {
         candidateId: 'candidate-2',

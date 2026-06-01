@@ -1,4 +1,4 @@
-import { AiConfig, TestResult } from '@/common/core/aiTypes';
+import { AiConfig, TestResult } from '@/common/aiTypes';
 import { getProviderAdapter } from '@/provider';
 
 export type ProviderModelsResult = {

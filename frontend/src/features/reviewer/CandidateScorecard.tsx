@@ -4,13 +4,13 @@
  */
 import { useMemo } from 'react';
 
-import { CandidateReview } from '@/common/core/aiTypes';
+import { CandidateReview } from '@/common/aiTypes';
 import {
   CandidateScorecard as ScorecardData,
   buildCandidateScorecard,
-} from '@/common/core/candidateScorecard';
-import { CandidateQualitySummary } from '@/common/core/reviewQuality';
-import { SkillGapResult } from '@/common/core/skillGapAnalysis';
+} from '@/common/candidateScorecard';
+import { CandidateQualitySummary } from '@/common/reviewQuality';
+import { SkillGapResult } from '@/common/skillGapAnalysis';
 import { useI18n } from '@/common/i18n';
 
 type CandidateScorecardProps = {

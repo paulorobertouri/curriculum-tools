@@ -7,7 +7,7 @@ import {
   readAiConfig,
   saveAiConfig,
 } from '@/common/aiConfigStorage';
-import { AI_CONFIG_STORAGE_KEY, AiConfig } from '@/common/core/aiTypes';
+import { AI_CONFIG_STORAGE_KEY, AiConfig } from '@/common/aiTypes';
 
 const config: AiConfig = {
   provider: 'openai',

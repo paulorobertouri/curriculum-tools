@@ -1,8 +1,8 @@
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import { useMemo } from 'react';
 
-import { RankedCandidate } from '@/common/core/aiTypes';
-import { buildHrCandidateQualitySummary } from '@/common/core/reviewQuality';
+import { RankedCandidate } from '@/common/aiTypes';
+import { buildHrCandidateQualitySummary } from '@/common/reviewQuality';
 import { useI18n } from '@/common/i18n';
 
 export type ComparedCandidate = {

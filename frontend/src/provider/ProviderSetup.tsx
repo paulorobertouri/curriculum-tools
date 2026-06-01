@@ -11,7 +11,7 @@ import {
   PROVIDER_RISK_I18N_KEY,
   providerIsEnabled,
   providerRequiresApiKey,
-} from '@/common/core/aiTypes';
+} from '@/common/aiTypes';
 import { useI18n } from '@/common/i18n';
 import {
   listProviderModelsUseCase,

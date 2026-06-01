@@ -2,8 +2,8 @@ import {
   CandidateReview,
   HrRankingResult,
   RankedCandidate,
-} from '@/common/core/aiTypes';
-import { HrMetricsSummary } from '@/common/core/hrMetricsSummary';
+} from '@/common/aiTypes';
+import { HrMetricsSummary } from '@/common/hrMetricsSummary';
 
 const escapeCsv = (value: string | number) => {
   const text = String(value ?? '');

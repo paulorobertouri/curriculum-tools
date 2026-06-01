@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   normalizeCandidateReview,
   normalizeHrRanking,
-} from '@/common/core/validation';
+} from '@/common/validation';
 import {
   extractChatCompletionText,
   extractGeminiText,

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AiConfig } from '@/common/core/aiTypes';
+import { AiConfig } from '@/common/aiTypes';
 import { deepseekProvider } from '@/provider/deepseekProvider';
 import { geminiProvider } from '@/provider/geminiProvider';
 import { openaiProvider } from '@/provider/openaiProvider';

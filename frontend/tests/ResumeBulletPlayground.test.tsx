@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { ResumeBulletPlayground } from '@/candidate/ResumeBulletPlayground';
+import { ResumeBulletPlayground } from '@/features/reviewer/ResumeBulletPlayground';
 import { I18nProvider } from '@/common/i18n';
 
 const MOCK_ORIGINAL = [

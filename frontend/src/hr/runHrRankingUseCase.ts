@@ -1,4 +1,4 @@
-import { AiConfig, HrCvInput, HrRankingResult } from '@/common/core/aiTypes';
+import { AiConfig, HrCvInput, HrRankingResult } from '@/common/aiTypes';
 import { callProviderRanking } from '@/provider/providerFallback';
 
 const sortCandidates = (

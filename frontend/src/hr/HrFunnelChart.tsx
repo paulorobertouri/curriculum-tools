@@ -7,8 +7,8 @@ import { useMemo } from 'react';
 import {
   HrRankingResult,
   InterviewRecommendation,
-} from '@/common/core/aiTypes';
-import { buildHrPipelineMetrics } from '@/common/core/hrPipelineMetrics';
+} from '@/common/aiTypes';
+import { buildHrPipelineMetrics } from '@/common/hrPipelineMetrics';
 import { useI18n } from '@/common/i18n';
 
 type HrFunnelChartProps = {

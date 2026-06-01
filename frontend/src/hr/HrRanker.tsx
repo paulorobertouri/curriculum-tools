@@ -20,12 +20,12 @@ import {
   HrCvInput,
   HrRankingResult,
   RankedCandidate,
-} from '@/common/core/aiTypes';
-import { buildHrMetricsSummary } from '@/common/core/hrMetricsSummary';
+} from '@/common/aiTypes';
+import { buildHrMetricsSummary } from '@/common/hrMetricsSummary';
 import {
   buildHrCandidateQualitySummary,
   buildHrRankDiffSummary,
-} from '@/common/core/reviewQuality';
+} from '@/common/reviewQuality';
 import {
   downloadHrCsvFile,
   downloadInterviewerBrief,

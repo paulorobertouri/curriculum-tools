@@ -4,8 +4,8 @@
 import {
   HrRankingResult,
   InterviewRecommendation,
-} from '@/common/core/aiTypes';
-import { extractKeywords } from '@/common/core/textAnalysis';
+} from '@/common/aiTypes';
+import { extractKeywords } from '@/common/textAnalysis';
 
 export type ScoreDistributionBucket = {
   label: string;

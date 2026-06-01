@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   HrRankingResult,
   InterviewRecommendation,
-} from '@/common/core/aiTypes';
-import { buildHrPipelineMetrics } from '@/common/core/hrPipelineMetrics';
+} from '@/common/aiTypes';
+import { buildHrPipelineMetrics } from '@/common/hrPipelineMetrics';
 
 const makeCandidate = (
   score: number,

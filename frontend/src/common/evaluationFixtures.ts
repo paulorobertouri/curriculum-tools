@@ -1,4 +1,4 @@
-import { CandidateReviewInput, HrRankingInput } from '@/common/core/aiTypes';
+import { CandidateReviewInput, HrRankingInput } from '@/common/aiTypes';
 
 export type CandidateFixture = {
   id: string;

@@ -2,7 +2,7 @@ import {
   HrDecisionMap,
   readHrDecisions,
   saveHrDecisions,
-} from '@/common/storage/hrDecisionsStorage';
+} from '@/common/hrDecisionsStorage';
 
 export const loadHrDecisions = (): HrDecisionMap => readHrDecisions();
 

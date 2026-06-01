@@ -5,7 +5,7 @@ import {
   normalizeCandidateReview,
   normalizeHrRanking,
   normalizeScore,
-} from '@/common/core/validation';
+} from '@/common/validation';
 
 describe('validation', () => {
   describe('normalizeScore', () => {

@@ -2,7 +2,7 @@ import {
   AiConfig,
   CandidateReview,
   CandidateReviewInput,
-} from '@/common/core/aiTypes';
+} from '@/common/aiTypes';
 import { callProviderReview } from '@/provider/providerFallback';
 
 type CandidateReviewUseCaseResult = {

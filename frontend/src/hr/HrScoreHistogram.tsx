@@ -3,8 +3,8 @@
  */
 import { useMemo } from 'react';
 
-import { HrRankingResult } from '@/common/core/aiTypes';
-import { buildHrPipelineMetrics } from '@/common/core/hrPipelineMetrics';
+import { HrRankingResult } from '@/common/aiTypes';
+import { buildHrPipelineMetrics } from '@/common/hrPipelineMetrics';
 import { useI18n } from '@/common/i18n';
 
 type HrScoreHistogramProps = {

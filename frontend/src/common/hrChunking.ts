@@ -2,7 +2,7 @@ import {
   HrCvInput,
   HrRankingResult,
   RankedCandidate,
-} from '@/common/core/aiTypes';
+} from '@/common/aiTypes';
 
 export const MAX_CVS_PER_SINGLE_REQUEST = 8;
 export const MAX_TOTAL_CHARS_PER_SINGLE_REQUEST = 50000;

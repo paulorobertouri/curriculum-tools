@@ -6,7 +6,7 @@ import {
   extractKeywords,
   findEvidence,
   toSentences,
-} from '@/common/core/textAnalysis';
+} from '@/common/textAnalysis';
 
 describe('extractKeywords', () => {
   it('extracts unique lowercase keywords filtering stop words and short words', () => {

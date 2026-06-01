@@ -1,7 +1,7 @@
 import {
   readCandidateCvDraft,
   saveCandidateCvDraft,
-} from '@/common/storage/candidateDraftStorage';
+} from '@/common/candidateDraftStorage';
 
 export const loadCandidateCvDraft = () => readCandidateCvDraft();
 

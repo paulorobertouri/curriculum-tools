@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildHrMetricsSummary } from '@/common/core/hrMetricsSummary';
+import { buildHrMetricsSummary } from '@/common/hrMetricsSummary';
 
 describe('hrMetricsSummary', () => {
   it('summarizes scores and recommendation counts for export', () => {

@@ -2,9 +2,9 @@
  * Computes a multi-dimensional scorecard from a CandidateReview,
  * combining AI output quality signals with skill gap analysis.
  */
-import { CandidateReview } from '@/common/core/aiTypes';
-import { CandidateQualitySummary } from '@/common/core/reviewQuality';
-import { SkillGapResult } from '@/common/core/skillGapAnalysis';
+import { CandidateReview } from '@/common/aiTypes';
+import { CandidateQualitySummary } from '@/common/reviewQuality';
+import { SkillGapResult } from '@/common/skillGapAnalysis';
 
 export type LetterGrade =
   | 'A+'

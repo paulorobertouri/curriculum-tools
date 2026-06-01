@@ -7,15 +7,15 @@ import {
 } from 'lucide-react';
 import { ChangeEvent, FormEvent, useMemo, useState } from 'react';
 
-import { CandidateScorecard } from '@/candidate/CandidateScorecard';
-import { InterviewSimulator } from '@/candidate/InterviewSimulator';
-import { ResumeBulletPlayground } from '@/candidate/ResumeBulletPlayground';
-import { SkillGapPanel } from '@/candidate/SkillGapPanel';
+import { CandidateScorecard } from '@/features/reviewer/CandidateScorecard';
+import { InterviewSimulator } from '@/features/reviewer/InterviewSimulator';
+import { ResumeBulletPlayground } from '@/features/reviewer/ResumeBulletPlayground';
+import { SkillGapPanel } from '@/features/reviewer/SkillGapPanel';
 import {
   loadCandidateCvDraft,
   persistCandidateCvDraft,
-} from '@/candidate/candidateDraftGateway';
-import { runCandidateReviewUseCase } from '@/candidate/runCandidateReviewUseCase';
+} from '@/features/reviewer/candidateDraftGateway';
+import { runCandidateReviewUseCase } from '@/features/reviewer/runCandidateReviewUseCase';
 import { List } from '@/common/List';
 import { LongTextBlock } from '@/common/LongTextBlock';
 import { MetricBar } from '@/common/MetricBar';
@@ -23,12 +23,12 @@ import { ResultPanel } from '@/common/ResultPanel';
 import { Score } from '@/common/Score';
 import { TextArea } from '@/common/TextArea';
 import { TextField } from '@/common/TextField';
-import { AiConfig, CandidateReview } from '@/common/core/aiTypes';
+import { AiConfig, CandidateReview } from '@/common/aiTypes';
 import {
   CandidateQualitySummary,
   buildCandidateQualitySummary,
-} from '@/common/core/reviewQuality';
-import { analyzeSkillGap } from '@/common/core/skillGapAnalysis';
+} from '@/common/reviewQuality';
+import { analyzeSkillGap } from '@/common/skillGapAnalysis';
 import {
   downloadCandidateTextFile,
   downloadJsonFile,

@@ -1,5 +1,5 @@
-import { CandidateReview, HrRankingResult } from '@/common/core/aiTypes';
-import { extractKeywords, findEvidence } from '@/common/core/textAnalysis';
+import { CandidateReview, HrRankingResult } from '@/common/aiTypes';
+import { extractKeywords, findEvidence } from '@/common/textAnalysis';
 
 export type EvidenceTraceItem = {
   claim: string;

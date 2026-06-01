@@ -1,9 +1,9 @@
-import { AiConfig, AiProviderAdapter } from '@/common/core/aiTypes';
+import { AiConfig, AiProviderAdapter } from '@/common/aiTypes';
 import {
   normalizeCandidateCareerToolkit,
   normalizeCandidateReview,
   normalizeHrRanking,
-} from '@/common/core/validation';
+} from '@/common/validation';
 import { buildCandidatePrompt } from '@/prompts/candidatePrompt';
 import { buildCandidateToolkitPrompt } from '@/prompts/candidateToolkitPrompt';
 import { buildHrPrompt } from '@/prompts/hrPrompt';

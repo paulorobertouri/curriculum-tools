@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 import {
   SkillGapResult,
   analyzeSkillGap,
-} from '@/common/core/skillGapAnalysis';
+} from '@/common/skillGapAnalysis';
 import { useI18n } from '@/common/i18n';
 
 type SkillGapPanelProps = {

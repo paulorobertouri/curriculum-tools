@@ -1,4 +1,4 @@
-import { AiConfig, AiProviderAdapter, TestResult } from '@/common/core/aiTypes';
+import { AiConfig, AiProviderAdapter, TestResult } from '@/common/aiTypes';
 import {
   TEST_PROMPT,
   assertSuccessfulResponse,

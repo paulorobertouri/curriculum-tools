@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { AiConfig } from '@/common/core/aiTypes';
+import { AiConfig } from '@/common/aiTypes';
 import { runHrRankingUseCase } from '@/hr/runHrRankingUseCase';
 
 const rankHrCvsMock = vi.fn();

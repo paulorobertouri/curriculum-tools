@@ -1,4 +1,4 @@
-import { ProviderError } from '@/common/core/aiTypes';
+import { ProviderError } from '@/common/aiTypes';
 
 export const parseJsonResult = <T>(
   text: string,

@@ -3,7 +3,7 @@ import {
   AiConfig,
   AiProviderId,
   providerRequiresApiKey,
-} from '@/common/core/aiTypes';
+} from '@/common/aiTypes';
 
 const isProvider = (value: unknown): value is AiProviderId =>
   value === 'gemini' || value === 'openai' || value === 'deepseek';

@@ -5,7 +5,7 @@ import {
   AiConfig,
   PROVIDER_LABELS,
   PROVIDER_RISK_I18N_KEY,
-} from '@/common/core/aiTypes';
+} from '@/common/aiTypes';
 import { useI18n } from '@/common/i18n';
 
 type ProviderStatusProps = {

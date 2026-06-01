@@ -17,27 +17,42 @@ Browser-first AI tools designed for candidates and HR teams to review and rank C
 - **Multi-provider Support**: Gemini, OpenAI, and DeepSeek integration.
 - **Privacy Focused**: API keys and CV content stay in the browser/localStorage.
 
+## Structure
+
+```text
+frontend/
+├── app/
+├── common/
+├── features/
+│   └── reviewer/
+├── hr/
+├── provider/
+└── quality/
+```
+
+The candidate-review workflow now lives in `frontend/src/features/reviewer`.
+
 ## Setup
 
 ```bash
-pnpm install
+make install
 ```
 
 ## Build
 
 ```bash
-pnpm run build
+make build
 ```
 
 ## Run
 
 ```bash
-pnpm run dev
+make run
 ```
 
 ## Testing
 
-- **Unit/Component**: `pnpm test`
-- **Coverage**: `pnpm test:coverage` (Enforces 82% threshold)
-- **E2E**: `pnpm run test:e2e`
-- **Linting**: `pnpm run lint`
+- **Unit/Component**: `make test-unit`
+- **Coverage**: `make test` (Enforces 82% threshold)
+- **E2E**: `make test-e2e`
+- **Linting**: `make lint`

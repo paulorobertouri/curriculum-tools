@@ -1,4 +1,4 @@
-import { AiConfig, ProviderError } from '@/common/core/aiTypes';
+import { AiConfig, ProviderError } from '@/common/aiTypes';
 
 export const TEST_PROMPT = 'Reply with only this exact word: hello';
 

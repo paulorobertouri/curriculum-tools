@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { CandidateReview, HrRankingResult } from '@/common/core/aiTypes';
+import { CandidateReview, HrRankingResult } from '@/common/aiTypes';
 import {
   buildCandidateQualitySummary,
   buildHrCandidateQualitySummary,
   buildHrRankDiffSummary,
-} from '@/common/core/reviewQuality';
+} from '@/common/reviewQuality';
 
 describe('reviewQuality', () => {
   const cvText = `

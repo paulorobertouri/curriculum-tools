@@ -1,7 +1,6 @@
 import { BriefcaseBusiness, FlaskConical, UserRound } from 'lucide-react';
 import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 
-import { CandidateReviewer } from '@/candidate/CandidateReviewer';
 import { ErrorBoundary } from '@/common/ErrorBoundary';
 import { GlobalErrorPage } from '@/common/GlobalErrorPage';
 import { LanguageSelector } from '@/common/LanguageSelector';
@@ -10,8 +9,9 @@ import {
   readAiConfig,
   saveAiConfig,
 } from '@/common/aiConfigStorage';
-import { AiConfig, providerIsEnabled } from '@/common/core/aiTypes';
+import { AiConfig, providerIsEnabled } from '@/common/aiTypes';
 import { useI18n } from '@/common/i18n';
+import { CandidateReviewer } from '@/features/reviewer/CandidateReviewer';
 import { HrRanker } from '@/hr/HrRanker';
 import { getProviderAdapter } from '@/provider';
 import { ProviderSetup } from '@/provider/ProviderSetup';

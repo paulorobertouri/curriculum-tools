@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { CandidateReview } from '@/common/core/aiTypes';
-import { buildCandidateScorecard } from '@/common/core/candidateScorecard';
-import { CandidateQualitySummary } from '@/common/core/reviewQuality';
-import { SkillGapResult } from '@/common/core/skillGapAnalysis';
+import { CandidateReview } from '@/common/aiTypes';
+import { buildCandidateScorecard } from '@/common/candidateScorecard';
+import { CandidateQualitySummary } from '@/common/reviewQuality';
+import { SkillGapResult } from '@/common/skillGapAnalysis';
 
 const makeReview = (
   overrides: Partial<CandidateReview> = {},

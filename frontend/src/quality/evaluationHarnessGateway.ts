@@ -2,7 +2,7 @@ import {
   EvaluationRun,
   readEvaluationRuns,
   saveEvaluationRuns,
-} from '@/common/storage/evaluationHarnessStorage';
+} from '@/common/evaluationHarnessStorage';
 
 export const loadEvaluationRuns = (): EvaluationRun[] => readEvaluationRuns();
 

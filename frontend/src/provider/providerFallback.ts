@@ -2,7 +2,7 @@ import {
   AiConfig,
   AiProviderId,
   ProviderErrorKind,
-} from '@/common/core/aiTypes';
+} from '@/common/aiTypes';
 import { getProviderAdapter } from '@/provider';
 
 export type ProviderFallbackNotice = {

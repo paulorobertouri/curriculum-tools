@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { AiConfig } from '@/common/core/aiTypes';
+import { AiConfig } from '@/common/aiTypes';
 import { I18nProvider } from '@/common/i18n';
 import { QualityHarness } from '@/quality/QualityHarness';
 import { loadEvaluationRuns } from '@/quality/evaluationHarnessGateway';

@@ -1,4 +1,4 @@
-.PHONY: help install install-dev build build-pages publish dev preview test test-unit test-e2e e2e-evidence lint format clean
+.PHONY: help install install-dev build build-pages publish run dev start stop preview test test-unit test-e2e e2e-evidence lint format clean
 
 help:
 	@echo "Available commands:"
@@ -7,6 +7,7 @@ help:
 	@echo "  build        Build the application"
 	@echo "  build-pages  Build the application for GitHub Pages"
 	@echo "  publish      Build and copy to ../paulorobertouri.github.io/curriculum-tools"
+	@echo "  run          Start the development server (canonical target)"
 	@echo "  dev          Start the development server"
 	@echo "  preview      Preview the built application"
 	@echo "  test         Run all tests"
@@ -31,6 +32,9 @@ build-pages:
 
 publish:
 	pnpm run publish
+
+run:
+	pnpm run dev
 
 dev:
 	pnpm run dev

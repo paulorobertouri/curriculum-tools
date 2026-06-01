@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { analyzeSkillGap } from '@/common/core/skillGapAnalysis';
+import { analyzeSkillGap } from '@/common/skillGapAnalysis';
 
 describe('analyzeSkillGap', () => {
   it('identifies matched and missing skills', () => {

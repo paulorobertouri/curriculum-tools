@@ -1,4 +1,4 @@
-import { AiProviderAdapter, AiProviderId } from '@/common/core/aiTypes';
+import { AiProviderAdapter, AiProviderId } from '@/common/aiTypes';
 import { openaiProvider } from '@/provider/adapters/openaiProvider';
 import { deepseekProvider } from '@/provider/deepseekProvider';
 import { geminiProvider } from '@/provider/geminiProvider';

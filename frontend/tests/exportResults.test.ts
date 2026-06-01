@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { CandidateReview, HrRankingResult } from '@/common/core/aiTypes';
-import { buildHrMetricsSummary } from '@/common/core/hrMetricsSummary';
+import { CandidateReview, HrRankingResult } from '@/common/aiTypes';
+import { buildHrMetricsSummary } from '@/common/hrMetricsSummary';
 import { toCandidateReviewText, toHrRankingCsv } from '@/common/exportResults';
 
 describe('exportResults', () => {

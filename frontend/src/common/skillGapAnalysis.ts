@@ -6,7 +6,7 @@ import {
   KeywordCategory,
   classifyKeyword,
   extractKeywords,
-} from '@/common/core/textAnalysis';
+} from '@/common/textAnalysis';
 
 export type SkillMatch = {
   keyword: string;

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { HrCvInput } from '@/common/core/aiTypes';
+import { HrCvInput } from '@/common/aiTypes';
 import {
   chunkHrCvs,
   mergeHrRankingResults,
   shouldChunkHrRequest,
-} from '@/common/core/hrChunking';
+} from '@/common/hrChunking';
 
 const createCv = (
   id: string,

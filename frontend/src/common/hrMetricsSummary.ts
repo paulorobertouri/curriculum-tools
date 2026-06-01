@@ -2,7 +2,7 @@ import {
   HrRankingResult,
   InterviewRecommendation,
   RankedCandidate,
-} from '@/common/core/aiTypes';
+} from '@/common/aiTypes';
 
 export type HrMetricsSummary = {
   totalCandidates: number;

@@ -1,4 +1,4 @@
-import { AiProviderId } from '@/common/core/aiTypes';
+import { AiProviderId } from '@/common/aiTypes';
 
 const HARNESS_STORAGE_KEY = 'curriculum-tools.evaluationHarness.v1';
 

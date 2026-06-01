@@ -3,7 +3,7 @@ import {
   CandidateReview,
   HrRankingResult,
   InterviewRecommendation,
-} from '@/common/core/aiTypes';
+} from '@/common/aiTypes';
 
 const asStringArray = (value: unknown): string[] => {
   if (!Array.isArray(value)) {
