@@ -129,11 +129,11 @@ export const PROVIDER_LABELS: Record<AiProviderId, string> = {
 
 export const DEFAULT_MODELS: Record<AiProviderId, string> = {
   openai: 'gpt-6-luna',
-  gemini: 'gemini-3.7-flash',
-  claude: 'claude-sonnet-5-5',
-  bedrock: 'us.anthropic.claude-sonnet-5-5',
+  gemini: 'gemini-3.5-flash-lite',
+  claude: 'claude-haiku-5-5',
+  bedrock: 'us.amazon.nova-micro-v1:0',
   deepseek: 'deepseek-flash',
-  'openai-compatible': 'llama3.3',
+  'openai-compatible': 'qwen3:8b',
 };
 
 export const SUGGESTED_MODELS: Record<AiProviderId, string[]> = {
@@ -146,33 +146,35 @@ export const SUGGESTED_MODELS: Record<AiProviderId, string[]> = {
     'gpt-5.4',
   ],
   gemini: [
+    'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
     'gemini-3.7-flash',
     'gemini-3.8-flash',
-    'gemini-3.5-flash-lite',
     'gemini-flash-latest',
     'gemini-3.1-pro-preview',
     'gemini-2.5-flash',
     'gemini-2.5-pro',
   ],
   claude: [
-    'claude-sonnet-5-5',
     'claude-haiku-5-5',
+    'claude-sonnet-5-5',
     'claude-opus-5-5',
     'claude-fable-5-2',
     'claude-sonnet-4-6',
   ],
   bedrock: [
-    'us.anthropic.claude-sonnet-5-5',
-    'us.anthropic.claude-haiku-5-5',
-    'us.anthropic.claude-opus-4-5-20251101',
-    'us.amazon.nova-pro-v1:0',
+    'us.amazon.nova-micro-v1:0',
     'us.amazon.nova-lite-v1:0',
+    'us.anthropic.claude-haiku-5-5',
+    'global.anthropic.claude-haiku-5-5',
+    'us.anthropic.claude-sonnet-5-5',
+    'us.amazon.nova-pro-v1:0',
     'us.meta.llama3-3-70b-instruct-v1:0',
   ],
   deepseek: ['deepseek-flash', 'deepseek-v4-pro'],
   'openai-compatible': [
+    'qwen3:8b',
     'llama3.3',
-    'qwen3:32b',
     'mistral-large-latest',
     'deepseek-flash',
   ],

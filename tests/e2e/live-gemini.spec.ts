@@ -74,10 +74,13 @@ test.describe('Live Gemini E2E Journey', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/');
 
-    // 1. Setup Gemini with memory-only storage and fetch live models
+    // 1. Setup Gemini with memory-only storage using default low-cost model (gemini-3.5-flash-lite)
     await page.getByLabel('Provider').selectOption('gemini');
+    await expect(page.getByLabel('Model')).toHaveValue('gemini-3.5-flash-lite');
     await page.getByLabel('API key', { exact: true }).fill(GEMINI_API_KEY);
-    await page.getByLabel('Model').fill(GEMINI_MODEL);
+    if (GEMINI_MODEL !== 'gemini-3.5-flash-lite') {
+      await page.getByLabel('Model').fill(GEMINI_MODEL);
+    }
 
     await page.getByRole('button', { name: 'Fetch models' }).click();
     await expect(page.getByText(/models fetched\./i)).toBeVisible({

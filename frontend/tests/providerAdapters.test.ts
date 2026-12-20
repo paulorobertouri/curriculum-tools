@@ -416,7 +416,8 @@ describe('provider adapters', () => {
       ...config,
       provider: 'bedrock',
     });
-    expect(models).toContain('us.anthropic.claude-sonnet-5-5');
+    expect(models).toContain('us.amazon.nova-micro-v1:0');
+    expect(models).toContain('us.anthropic.claude-haiku-5-5');
   });
 
   it('calls OpenAI-compatible local endpoints with optional API key', async () => {
