@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { SkillGapPanel } from '@/features/reviewer/SkillGapPanel';
 import { I18nProvider } from '@/common/i18n';
+import { SkillGapPanel } from '@/features/reviewer/SkillGapPanel';
 
 describe('SkillGapPanel', () => {
   const jobDescription =

@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { CandidateScorecard } from '@/features/reviewer/CandidateScorecard';
 import { CandidateReview } from '@/common/aiTypes';
+import { I18nProvider } from '@/common/i18n';
 import { CandidateQualitySummary } from '@/common/reviewQuality';
 import { SkillGapResult } from '@/common/skillGapAnalysis';
-import { I18nProvider } from '@/common/i18n';
+import { CandidateScorecard } from '@/features/reviewer/CandidateScorecard';
 
 const dummyReview: CandidateReview = {
   score: 8.5,

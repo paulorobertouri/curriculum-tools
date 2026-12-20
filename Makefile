@@ -1,4 +1,4 @@
-.PHONY: help install install-dev build build-pages publish run dev start stop preview test test-unit test-e2e e2e-evidence lint format clean
+.PHONY: help install install-dev build build-pages publish run dev preview test test-unit test-e2e e2e-evidence lint format clean
 
 help:
 	@echo "Available commands:"
@@ -10,7 +10,7 @@ help:
 	@echo "  run          Start the development server (canonical target)"
 	@echo "  dev          Start the development server"
 	@echo "  preview      Preview the built application"
-	@echo "  test         Run all tests"
+	@echo "  test         Run all tests with coverage"
 	@echo "  test-unit    Run unit tests"
 	@echo "  test-e2e     Run E2E tests with Playwright"
 	@echo "  lint         Lint the code"
@@ -31,19 +31,13 @@ build-pages:
 	pnpm run build:pages
 
 publish:
-	pnpm run publish
+	pnpm run release
 
 run:
 	pnpm run dev
 
 dev:
 	pnpm run dev
-
-start:
-	bash ./scripts/ubuntu/start.sh
-
-stop:
-	bash ./scripts/ubuntu/stop.sh
 
 preview:
 	pnpm run preview
@@ -52,7 +46,7 @@ test:
 	pnpm run test:coverage
 
 test-unit:
-	pnpm run test
+	pnpm exec vitest run
 
 test-e2e:
 	pnpm run test:e2e
@@ -67,4 +61,4 @@ format:
 	pnpm run format
 
 clean:
-	rm -rf dist coverage
+	rm -rf dist wwwroot coverage playwright-report test-results

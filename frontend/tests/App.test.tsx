@@ -14,14 +14,16 @@ const successfulOpenAiResponse = {
 const savedConfig = {
   provider: 'openai',
   apiKey: 'sk-test-key',
-  model: 'gpt-5.4-mini',
-  savedAt: '2026-05-16T00:00:00.000Z',
+  model: 'gpt-6-luna',
+  savedAt: '2026-12-20T00:00:00.000Z',
   redactSensitiveData: true,
+  storageMode: 'local',
 };
 
 describe('App', () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     vi.restoreAllMocks();
   });
 
@@ -44,6 +46,7 @@ describe('App', () => {
       screen.getByRole('heading', { name: 'Curriculum Tools' }),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Test and Save' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Try Demo Mode' })).toBeVisible();
   });
 
   it('switches setup copy when language changes', async () => {
@@ -56,16 +59,14 @@ describe('App', () => {
       screen.getByRole('heading', { name: 'Curriculum Tools' }),
     ).toBeVisible();
     expect(
-      screen.getByText(
-        'Conecte Gemini, OpenAI ou DeepSeek antes de revisar ou classificar CVs.',
-      ),
+      screen.getByText(/Conecte OpenAI, Gemini, Claude, Amazon Bedrock/),
     ).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Testar e Salvar' }),
     ).toBeVisible();
   });
 
-  it('tests and saves a valid provider config before unlocking tools', async () => {
+  it('keeps API key in memory by default when saving a valid provider config', async () => {
     const user = userEvent.setup();
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(successfulOpenAiResponse);
 
@@ -81,9 +82,70 @@ describe('App', () => {
       ).toBeVisible(),
     );
 
+    expect(localStorage.getItem(AI_CONFIG_STORAGE_KEY)).toBeNull();
+    expect(sessionStorage.getItem(AI_CONFIG_STORAGE_KEY)).toBeNull();
+  });
+
+  it('persists API key to localStorage only when explicitly opted in', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(successfulOpenAiResponse);
+
+    renderApp();
+
+    await user.selectOptions(screen.getByLabelText('Provider'), 'openai');
+    await user.type(screen.getByLabelText('API key'), 'sk-test-key');
+    await user.selectOptions(screen.getByLabelText('API key storage'), 'local');
+    await user.click(screen.getByRole('button', { name: 'Test and Save' }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'AI tools for candidates and HR' }),
+      ).toBeVisible(),
+    );
+
     expect(localStorage.getItem(AI_CONFIG_STORAGE_KEY)).toContain(
       'sk-test-key',
     );
+  });
+
+  it('allows entering Demo Mode and running offline sample Candidate review', async () => {
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(screen.getByRole('button', { name: 'Try Demo Mode' }));
+
+    expect(await screen.findByText('Demo mode active')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Process' }));
+
+    expect(await screen.findByText('8.7')).toBeVisible();
+  });
+
+  it('allows cancelling provider edit and returning to workspace', async () => {
+    seedSavedConfig();
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(
+      screen.getByRole('heading', { name: 'AI tools for candidates and HR' }),
+    ).toBeVisible();
+  });
+
+  it('clears all locally stored data from status bar', async () => {
+    seedSavedConfig();
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Clear all local data' }),
+    );
+
+    expect(localStorage.getItem(AI_CONFIG_STORAGE_KEY)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Test and Save' })).toBeVisible();
   });
 
   it('fetches OpenAI models and updates the model input', async () => {
@@ -239,13 +301,11 @@ describe('App', () => {
         }),
       }),
     } as Response);
-    seedSavedConfig();
     renderApp();
 
     const hrTab = screen.getByRole('tab', { name: /^HR$/ });
     fireEvent.click(hrTab);
 
-    // Wait for HR form
     const jobTitleInput = await screen.findByLabelText(/Job title/i);
 
     await user.type(jobTitleInput, 'Engineering Manager');

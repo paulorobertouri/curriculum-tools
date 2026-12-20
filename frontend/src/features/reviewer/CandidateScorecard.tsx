@@ -9,9 +9,9 @@ import {
   CandidateScorecard as ScorecardData,
   buildCandidateScorecard,
 } from '@/common/candidateScorecard';
+import { useI18n } from '@/common/i18n';
 import { CandidateQualitySummary } from '@/common/reviewQuality';
 import { SkillGapResult } from '@/common/skillGapAnalysis';
-import { useI18n } from '@/common/i18n';
 
 type CandidateScorecardProps = {
   review: CandidateReview;

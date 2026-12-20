@@ -75,6 +75,37 @@ export const extractChatCompletionText = (body: unknown): string => {
   return response.choices?.[0]?.message?.content ?? '';
 };
 
+export const extractAnthropicText = (body: unknown): string => {
+  const response = body as {
+    content?: Array<{ type?: string; text?: string }>;
+  };
+
+  return (
+    response.content
+      ?.filter(block => block.type === 'text' || typeof block.text === 'string')
+      .map(block => block.text)
+      .filter(Boolean)
+      .join('\n') ?? ''
+  );
+};
+
+export const extractBedrockConverseText = (body: unknown): string => {
+  const response = body as {
+    output?: {
+      message?: {
+        content?: Array<{ text?: string }>;
+      };
+    };
+  };
+
+  return (
+    response.output?.message?.content
+      ?.map(block => block.text)
+      .filter(Boolean)
+      .join('\n') ?? ''
+  );
+};
+
 const extractJsonObject = (text: string) => {
   const firstBrace = text.indexOf('{');
   const lastBrace = text.lastIndexOf('}');

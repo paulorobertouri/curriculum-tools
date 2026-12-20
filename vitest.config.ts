@@ -24,7 +24,6 @@ export default defineConfig({
         'scripts/**',
         'frontend/tests/**',
         'playwright.config.ts',
-        'tailwind.config.js',
         'eslint.config.js',
       ],
       thresholds: {

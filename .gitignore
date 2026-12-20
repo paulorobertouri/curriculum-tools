@@ -23,6 +23,7 @@ coverage/
 htmlcov/
 test-results/
 playwright-report/
+tests/e2e/evidence/*.png
 
 # Environment variables
 .env

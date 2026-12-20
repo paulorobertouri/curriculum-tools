@@ -1,4 +1,4 @@
-const HR_DECISIONS_STORAGE_KEY = 'curriculum-tools.hrDecisions.v1';
+export const HR_DECISIONS_STORAGE_KEY = 'curriculum-tools.hrDecisions.v1';
 
 export type HrDecisionStatus = 'shortlist' | 'hold' | 'reject' | 'interview';
 
@@ -42,4 +42,8 @@ export const saveHrDecisions = (
   storage: Storage = window.localStorage,
 ) => {
   storage.setItem(HR_DECISIONS_STORAGE_KEY, JSON.stringify(decisions));
+};
+
+export const clearHrDecisions = (storage: Storage = window.localStorage) => {
+  storage.removeItem(HR_DECISIONS_STORAGE_KEY);
 };

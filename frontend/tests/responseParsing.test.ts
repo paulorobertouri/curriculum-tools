@@ -5,6 +5,8 @@ import {
   normalizeHrRanking,
 } from '@/common/validation';
 import {
+  extractAnthropicText,
+  extractBedrockConverseText,
   extractChatCompletionText,
   extractGeminiText,
   extractOpenAiResponseText,
@@ -103,5 +105,28 @@ describe('responseParsing', () => {
         choices: [{ message: { content: 'chat response' } }],
       }),
     ).toBe('chat response');
+  });
+
+  it('extracts text from Anthropic Messages payloads', () => {
+    expect(
+      extractAnthropicText({
+        content: [
+          { type: 'text', text: 'part one' },
+          { type: 'text', text: 'part two' },
+        ],
+      }),
+    ).toBe('part one\npart two');
+  });
+
+  it('extracts text from Amazon Bedrock Converse payloads', () => {
+    expect(
+      extractBedrockConverseText({
+        output: {
+          message: {
+            content: [{ text: 'bedrock line 1' }, { text: 'bedrock line 2' }],
+          },
+        },
+      }),
+    ).toBe('bedrock line 1\nbedrock line 2');
   });
 });

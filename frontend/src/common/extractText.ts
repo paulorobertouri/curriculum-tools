@@ -7,20 +7,41 @@ export type ExtractedFile = {
 };
 
 export const SUPPORTED_FILE_TYPES = '.txt,.pdf,.doc,.docx';
+export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export const extractTextFromFile = async (file: File): Promise<string> => {
+  if (file.size > MAX_FILE_SIZE_BYTES) {
+    throw new Error(
+      'File exceeds the 10 MB browser processing limit. Compress the file or paste the CV text directly.',
+    );
+  }
+
   const extension = getFileExtension(file.name);
 
   if (extension === 'txt') {
-    return file.text();
+    const text = (await file.text()).trim();
+    if (!text) {
+      throw new Error('The uploaded text file is empty.');
+    }
+    return text;
   }
 
   if (extension === 'pdf') {
-    return extractPdfText(file);
+    const text = await extractPdfText(file);
+    if (!text) {
+      throw new Error(
+        'No readable text was found in this PDF. It may be an image-only scan; run OCR or paste the CV text directly.',
+      );
+    }
+    return text;
   }
 
   if (extension === 'docx') {
-    return extractDocxText(file);
+    const text = await extractDocxText(file);
+    if (!text) {
+      throw new Error('No readable text was found in this .docx file.');
+    }
+    return text;
   }
 
   if (extension === 'doc') {

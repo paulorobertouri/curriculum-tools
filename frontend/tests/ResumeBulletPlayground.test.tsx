@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { ResumeBulletPlayground } from '@/features/reviewer/ResumeBulletPlayground';
 import { I18nProvider } from '@/common/i18n';
+import { ResumeBulletPlayground } from '@/features/reviewer/ResumeBulletPlayground';
 
 const MOCK_ORIGINAL = [
   'Helped to write code for the frontend.',

@@ -1,6 +1,6 @@
 import { AiProviderId } from '@/common/aiTypes';
 
-const HARNESS_STORAGE_KEY = 'curriculum-tools.evaluationHarness.v1';
+export const HARNESS_STORAGE_KEY = 'curriculum-tools.evaluationHarness.v1';
 
 export type EvaluationCandidateRun = {
   fixtureId: string;
@@ -68,4 +68,8 @@ export const saveEvaluationRuns = (
   storage: Storage = window.localStorage,
 ) => {
   storage.setItem(HARNESS_STORAGE_KEY, JSON.stringify(runs.slice(-30)));
+};
+
+export const clearEvaluationRuns = (storage: Storage = window.localStorage) => {
+  storage.removeItem(HARNESS_STORAGE_KEY);
 };

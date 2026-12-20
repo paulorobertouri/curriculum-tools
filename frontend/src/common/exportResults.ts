@@ -5,11 +5,22 @@ import {
 } from '@/common/aiTypes';
 import { HrMetricsSummary } from '@/common/hrMetricsSummary';
 
-const escapeCsv = (value: string | number) => {
-  const text = String(value ?? '');
-  if (/[",\n]/.test(text)) {
+const FORMULA_TRIGGER_PATTERN = /^[=+\-@\t\r]/;
+const NUMERIC_VALUE_PATTERN = /^-?\d+(?:\.\d+)?$/;
+
+export const escapeCsv = (value: string | number) => {
+  let text = String(value ?? '');
+  if (
+    FORMULA_TRIGGER_PATTERN.test(text) &&
+    !NUMERIC_VALUE_PATTERN.test(text.trim())
+  ) {
+    text = `'${text}`;
+  }
+
+  if (/[",\n\r]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`;
   }
+
   return text;
 };
 
@@ -75,11 +86,72 @@ export const toCandidateReviewText = (result: CandidateReview) => {
   ].join('\n');
 };
 
+export const toCandidateReviewMarkdown = (result: CandidateReview) => {
+  const formatBullets = (items: string[]) =>
+    items.length > 0 ? items.map(item => `- ${item}`).join('\n') : '- None';
+
+  const qa =
+    result.interviewQa.length > 0
+      ? result.interviewQa
+          .map(
+            (item, index) =>
+              `### ${index + 1}. ${item.question}\n\n${item.suggestedAnswer}`,
+          )
+          .join('\n\n')
+      : '- No interview questions generated.';
+
+  return [
+    '# Candidate CV Review',
+    '',
+    `**Score:** ${result.score.toFixed(1)} / 10`,
+    '',
+    '## Summary',
+    '',
+    result.summary,
+    '',
+    '## Strengths',
+    '',
+    formatBullets(result.strengths),
+    '',
+    '## Gaps',
+    '',
+    formatBullets(result.gaps),
+    '',
+    '## Recommendations',
+    '',
+    formatBullets(result.recommendations),
+    '',
+    '## Rewritten Bullets',
+    '',
+    formatBullets(result.rewrittenBullets),
+    '',
+    '## Rewritten CV',
+    '',
+    result.rewrittenCv || '_Not generated._',
+    '',
+    '## Cover Letter',
+    '',
+    result.coverLetter || '_Not generated._',
+    '',
+    '## Interview Q&A',
+    '',
+    qa,
+  ].join('\n');
+};
+
 export const downloadCandidateTextFile = (result: CandidateReview) => {
   triggerDownload(
     `candidate-review-${buildTimestamp()}.txt`,
     toCandidateReviewText(result),
     'text/plain;charset=utf-8',
+  );
+};
+
+export const downloadCandidateMarkdownFile = (result: CandidateReview) => {
+  triggerDownload(
+    `candidate-review-${buildTimestamp()}.md`,
+    toCandidateReviewMarkdown(result),
+    'text/markdown;charset=utf-8',
   );
 };
 

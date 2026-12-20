@@ -4,18 +4,20 @@ import {
   Download,
   Loader2,
   Sparkles,
+  Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
-import { ChangeEvent, FormEvent, useMemo, useState } from 'react';
-
-import { CandidateScorecard } from '@/features/reviewer/CandidateScorecard';
-import { InterviewSimulator } from '@/features/reviewer/InterviewSimulator';
-import { ResumeBulletPlayground } from '@/features/reviewer/ResumeBulletPlayground';
-import { SkillGapPanel } from '@/features/reviewer/SkillGapPanel';
 import {
-  loadCandidateCvDraft,
-  persistCandidateCvDraft,
-} from '@/features/reviewer/candidateDraftGateway';
-import { runCandidateReviewUseCase } from '@/features/reviewer/runCandidateReviewUseCase';
+  ChangeEvent,
+  DragEvent,
+  FormEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
 import { List } from '@/common/List';
 import { LongTextBlock } from '@/common/LongTextBlock';
 import { MetricBar } from '@/common/MetricBar';
@@ -24,12 +26,9 @@ import { Score } from '@/common/Score';
 import { TextArea } from '@/common/TextArea';
 import { TextField } from '@/common/TextField';
 import { AiConfig, CandidateReview } from '@/common/aiTypes';
+import { DEMO_CANDIDATE_INPUT, DEMO_CANDIDATE_REVIEW } from '@/common/demoData';
 import {
-  CandidateQualitySummary,
-  buildCandidateQualitySummary,
-} from '@/common/reviewQuality';
-import { analyzeSkillGap } from '@/common/skillGapAnalysis';
-import {
+  downloadCandidateMarkdownFile,
   downloadCandidateTextFile,
   downloadJsonFile,
 } from '@/common/exportResults';
@@ -38,17 +37,49 @@ import {
   extractTextFromFile,
 } from '@/common/extractText';
 import { useI18n } from '@/common/i18n';
+import {
+  CandidateQualitySummary,
+  buildCandidateQualitySummary,
+} from '@/common/reviewQuality';
+import { analyzeSkillGap } from '@/common/skillGapAnalysis';
+import { CandidateScorecard } from '@/features/reviewer/CandidateScorecard';
+import { InterviewSimulator } from '@/features/reviewer/InterviewSimulator';
+import { ResumeBulletPlayground } from '@/features/reviewer/ResumeBulletPlayground';
+import { SkillGapPanel } from '@/features/reviewer/SkillGapPanel';
+import {
+  isCandidateCvDraftSaved,
+  loadCandidateCvDraft,
+  persistCandidateCvDraft,
+  removeCandidateCvDraft,
+  toggleCandidateCvDraftPersistence,
+} from '@/features/reviewer/candidateDraftGateway';
+import { runCandidateReviewUseCase } from '@/features/reviewer/runCandidateReviewUseCase';
+import { isAbortError } from '@/provider/providerUtils';
 
 type CandidateReviewerProps = {
-  config: AiConfig;
+  readonly config: AiConfig | null;
+  readonly isDemoMode?: boolean;
 };
 
-export function CandidateReviewer({ config }: CandidateReviewerProps) {
+export function CandidateReviewer({
+  config,
+  isDemoMode = false,
+}: CandidateReviewerProps) {
   const { locale, t } = useI18n();
-  const [jobTitle, setJobTitle] = useState('');
-  const [jobDescription, setJobDescription] = useState('');
-  const [cvText, setCvText] = useState(() => loadCandidateCvDraft());
+  const [jobTitle, setJobTitle] = useState(() =>
+    isDemoMode ? DEMO_CANDIDATE_INPUT.jobTitle : '',
+  );
+  const [jobDescription, setJobDescription] = useState(() =>
+    isDemoMode ? DEMO_CANDIDATE_INPUT.jobDescription : '',
+  );
+  const [cvText, setCvText] = useState(() =>
+    isDemoMode ? DEMO_CANDIDATE_INPUT.cvText : loadCandidateCvDraft(),
+  );
+  const [persistDraft, setPersistDraft] = useState(() =>
+    isCandidateCvDraftSaved(),
+  );
   const [fileStatus, setFileStatus] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [result, setResult] = useState<CandidateReview | null>(null);
   const [previousResult, setPreviousResult] = useState<CandidateReview | null>(
     null,
@@ -60,13 +91,16 @@ export function CandidateReviewer({ config }: CandidateReviewerProps) {
     'overview',
   );
 
-  const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-    if (!file) {
-      return;
-    }
+  useEffect(
+    () => () => {
+      abortControllerRef.current?.abort();
+    },
+    [],
+  );
 
+  const processSelectedFile = async (file: File) => {
     setError(null);
     setFileStatus(t('candidate.extracting', { filename: file.name }));
 
@@ -85,6 +119,58 @@ export function CandidateReviewer({ config }: CandidateReviewerProps) {
     }
   };
 
+  const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    await processSelectedFile(file);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = async (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) {
+      await processSelectedFile(file);
+    }
+  };
+
+  const handleTogglePersistDraft = (enabled: boolean) => {
+    setPersistDraft(enabled);
+    toggleCandidateCvDraftPersistence(enabled, cvText);
+  };
+
+  const handleClearDraft = () => {
+    setCvText('');
+    setFileStatus(null);
+    removeCandidateCvDraft();
+  };
+
+  const handleLoadSample = () => {
+    setJobTitle(DEMO_CANDIDATE_INPUT.jobTitle);
+    setJobDescription(DEMO_CANDIDATE_INPUT.jobDescription);
+    setCvText(DEMO_CANDIDATE_INPUT.cvText);
+    setError(null);
+    setFileStatus(null);
+  };
+
+  const handleCancelProcessing = () => {
+    abortControllerRef.current?.abort();
+    setIsProcessing(false);
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
@@ -94,9 +180,18 @@ export function CandidateReviewer({ config }: CandidateReviewerProps) {
       return;
     }
 
-    setIsProcessing(true);
+    if (isDemoMode || !config) {
+      setPreviousResult(result);
+      setResult(DEMO_CANDIDATE_REVIEW);
+      setIsFormCollapsed(true);
+      return;
+    }
 
+    abortControllerRef.current?.abort();
     const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setIsProcessing(true);
 
     try {
       const { review } = await runCandidateReviewUseCase(
@@ -113,8 +208,7 @@ export function CandidateReviewer({ config }: CandidateReviewerProps) {
       setResult(review);
       setIsFormCollapsed(true);
     } catch (processError) {
-      if (processError instanceof Error && processError.name === 'AbortError')
-        return;
+      if (isAbortError(processError)) return;
 
       setError(
         processError instanceof Error
@@ -162,9 +256,18 @@ export function CandidateReviewer({ config }: CandidateReviewerProps) {
 
         {!isFormCollapsed && (
           <form className='mt-2 grid gap-2' onSubmit={handleSubmit}>
-            <p className='text-sm leading-6 text-slate-600'>
-              {t('candidate.description')}
-            </p>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <p className='text-sm leading-6 text-slate-600'>
+                {t('candidate.description')}
+              </p>
+              <button
+                type='button'
+                onClick={handleLoadSample}
+                className='status-button touch-target text-xs'
+              >
+                {t('candidate.loadSample')}
+              </button>
+            </div>
             <TextField
               label={t('candidate.jobTitle')}
               value={jobTitle}
@@ -176,10 +279,23 @@ export function CandidateReviewer({ config }: CandidateReviewerProps) {
               onChange={setJobDescription}
               rows={6}
             />
-            <div className='space-y-2'>
-              <label className='field-label' htmlFor='candidate-file'>
-                {t('candidate.upload')}
-              </label>
+            <div
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={[
+                'space-y-2 rounded-2xl border-2 border-dashed p-3 transition-colors',
+                isDragging
+                  ? 'border-cyan-500 bg-cyan-50/70'
+                  : 'border-slate-200 bg-slate-50/50',
+              ].join(' ')}
+            >
+              <div className='flex items-center gap-2'>
+                <Upload className='h-4 w-4 text-slate-500' />
+                <label className='field-label' htmlFor='candidate-file'>
+                  {t('candidate.upload')}
+                </label>
+              </div>
               <input
                 id='candidate-file'
                 className='file-input'
@@ -188,7 +304,7 @@ export function CandidateReviewer({ config }: CandidateReviewerProps) {
                 onChange={handleFile}
               />
               <p className='text-xs leading-5 text-slate-500'>
-                {t('candidate.uploadHint')}
+                {t('candidate.uploadHint')} {t('candidate.dropzoneHint')}
               </p>
             </div>
             {fileStatus ? (
@@ -204,22 +320,58 @@ export function CandidateReviewer({ config }: CandidateReviewerProps) {
               rows={8}
             />
 
+            <div className='flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700'>
+              <label className='flex items-center gap-2'>
+                <input
+                  type='checkbox'
+                  checked={persistDraft}
+                  onChange={event =>
+                    handleTogglePersistDraft(event.target.checked)
+                  }
+                  className='h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500'
+                />
+                <span>{t('candidate.draft.persist')}</span>
+              </label>
+              {cvText ? (
+                <button
+                  type='button'
+                  onClick={handleClearDraft}
+                  className='inline-flex items-center gap-1 font-bold text-rose-700 hover:text-rose-900'
+                >
+                  <Trash2 className='h-3.5 w-3.5' />
+                  {t('candidate.draft.clear')}
+                </button>
+              ) : null}
+            </div>
+
             {error ? <p className='error-message'>{error}</p> : null}
 
-            <button
-              className='submit-button touch-target group mt-2 w-full'
-              type='submit'
-              disabled={isProcessing}
-            >
+            <div className='mt-2 flex flex-wrap gap-2'>
+              <button
+                className='submit-button touch-target group flex-1'
+                type='submit'
+                disabled={isProcessing}
+              >
+                {isProcessing ? (
+                  <Loader2 className='h-4 w-4 animate-spin' />
+                ) : (
+                  <Sparkles className='h-4 w-4' />
+                )}
+                {isProcessing
+                  ? t('candidate.processing')
+                  : t('candidate.process')}
+              </button>
               {isProcessing ? (
-                <Loader2 className='h-4 w-4 animate-spin' />
-              ) : (
-                <Sparkles className='h-4 w-4' />
-              )}
-              {isProcessing
-                ? t('candidate.processing')
-                : t('candidate.process')}
-            </button>
+                <button
+                  type='button'
+                  onClick={handleCancelProcessing}
+                  className='status-button touch-target text-rose-700'
+                >
+                  <X className='h-4 w-4' />
+                  {t('common.cancel')}
+                </button>
+              ) : null}
+            </div>
             <p className='text-xs leading-5 text-slate-500'>
               {t('candidate.processHint')}
             </p>
@@ -255,7 +407,7 @@ export function CandidateReviewer({ config }: CandidateReviewerProps) {
           ))}
         </div>
 
-        <div className='flex gap-2 mb-2'>
+        <div className='mb-2 flex flex-wrap gap-2'>
           <button
             className='status-button touch-target text-xs'
             type='button'
@@ -271,6 +423,14 @@ export function CandidateReviewer({ config }: CandidateReviewerProps) {
           >
             <Download className='h-3 w-3' />
             {t('export.text')}
+          </button>
+          <button
+            className='status-button touch-target text-xs'
+            type='button'
+            onClick={() => downloadCandidateMarkdownFile(result!)}
+          >
+            <Download className='h-3 w-3' />
+            {t('export.markdown')}
           </button>
         </div>
 
@@ -288,8 +448,7 @@ export function CandidateReviewer({ config }: CandidateReviewerProps) {
                 </p>
                 <p>
                   {t('candidate.strengthItems')}:{' '}
-                  {previousResult.strengths.length} {'->'}
-                  {'  '}
+                  {previousResult.strengths.length} {'->'}{' '}
                   {result.strengths.length}
                 </p>
                 <p>
@@ -399,12 +558,12 @@ function CandidateQualityPanel({
       </p>
       <div className='mt-2 space-y-2'>
         <div className='flex items-start gap-2 rounded-2xl bg-slate-50 p-3'>
-          <div className='h-2 w-2 mt-1.5 rounded-full bg-cyan-600' />
+          <div className='mt-1.5 h-2 w-2 rounded-full bg-cyan-600' />
           <div>
             <p className='text-xs font-bold'>
               {t('candidate.quality.unsupportedGuard')}
             </p>
-            <p className='text-[10px] text-slate-500 mt-0.5'>
+            <p className='mt-0.5 text-[10px] text-slate-500'>
               {quality.unsupportedClaims.length === 0
                 ? t('candidate.quality.allVerified')
                 : t('candidate.quality.unsupportedClaims', {

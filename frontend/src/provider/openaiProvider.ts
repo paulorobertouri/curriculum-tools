@@ -1,28 +1,51 @@
 import { AiConfig, AiProviderAdapter, TestResult } from '@/common/aiTypes';
+import { JsonSchema, schemaByContext } from '@/provider/providerSchemas';
 import {
   TEST_PROMPT,
   assertSuccessfulResponse,
   ensureHello,
+  fetchWithRetry,
+  isAbortError,
   isPromptRedactionEnabled,
   sanitizePromptForProvider,
   toProviderError,
 } from '@/provider/providerUtils';
-import {
-  ProviderPromptContext,
-  createStandardWorkflows,
-} from '@/provider/providerWorkflows';
+import { createStandardWorkflows } from '@/provider/providerWorkflows';
 import { extractOpenAiResponseText } from '@/provider/responseParsing';
 
 const OPENAI_RESPONSES_URL = 'https://api.openai.com/v1/responses';
 const OPENAI_MODELS_URL = 'https://api.openai.com/v1/models';
 
+const NON_TEXT_MODEL_PATTERNS = [
+  'whisper',
+  'tts-',
+  'dall-e',
+  'gpt-image',
+  'text-embedding',
+  'embedding',
+  'moderation',
+  'babbage',
+  'davinci',
+  'realtime',
+  'gpt-live',
+  'audio',
+  'transcribe',
+  'sora',
+];
+
+export const isSupportedOpenAiTextModel = (modelId: string): boolean => {
+  const lower = modelId.toLowerCase();
+  return !NON_TEXT_MODEL_PATTERNS.some(pattern => lower.includes(pattern));
+};
+
 export const openaiProvider: AiProviderAdapter = {
   async testConnection(config, signal): Promise<TestResult> {
     try {
-      const text = await createResponse(config, TEST_PROMPT, null, signal);
+      const text = await createResponse(config, TEST_PROMPT, null, signal, 0);
       ensureHello(text);
       return { ok: true, message: 'OpenAI responded successfully.' };
     } catch (error) {
+      if (isAbortError(error)) throw error;
       throw toProviderError(error);
     }
   },
@@ -45,15 +68,16 @@ export const openaiProvider: AiProviderAdapter = {
 
       return (body.data ?? [])
         .map(model => model.id?.trim() ?? '')
-        .filter(Boolean)
+        .filter(id => Boolean(id) && isSupportedOpenAiTextModel(id))
         .sort((a, b) => a.localeCompare(b));
     } catch (error) {
+      if (isAbortError(error)) throw error;
       throw toProviderError(error);
     }
   },
 
   ...createStandardWorkflows((config, prompt, context, signal) =>
-    createResponse(config, prompt, schemaByContext[context], signal),
+    createResponse(config, prompt, schemaByContext[context], signal, 2),
   ),
 };
 
@@ -62,136 +86,43 @@ const createResponse = async (
   prompt: string,
   schema: JsonSchema | null,
   signal?: AbortSignal,
+  maxRetries = 0,
 ) => {
   const sanitizedPrompt = sanitizePromptForProvider(
     prompt,
     isPromptRedactionEnabled(config),
   );
 
-  const response = await fetch(OPENAI_RESPONSES_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${config.apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: config.model,
-      input: sanitizedPrompt,
-      ...(schema
-        ? {
-            text: {
-              format: {
-                type: 'json_schema',
-                name: 'curriculum_tools_result',
-                schema,
+  const response = await fetchWithRetry(
+    OPENAI_RESPONSES_URL,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: config.model,
+        input: sanitizedPrompt,
+        ...(schema
+          ? {
+              text: {
+                format: {
+                  type: 'json_schema',
+                  name: 'curriculum_tools_result',
+                  schema,
+                },
               },
-            },
-          }
-        : {}),
-    }),
-    signal,
-  });
+            }
+          : {}),
+      }),
+      signal,
+    },
+    { maxRetries },
+  );
 
   await assertSuccessfulResponse(response);
 
   const body = await response.json();
   return extractOpenAiResponseText(body);
-};
-
-type JsonSchema = Record<string, unknown>;
-
-const stringArraySchema = {
-  type: 'array',
-  items: { type: 'string' },
-} as const;
-
-const candidateReviewSchema: JsonSchema = {
-  type: 'object',
-  properties: {
-    score: { type: 'number' },
-    summary: { type: 'string' },
-    strengths: stringArraySchema,
-    gaps: stringArraySchema,
-    recommendations: stringArraySchema,
-    rewrittenBullets: stringArraySchema,
-  },
-  required: [
-    'score',
-    'summary',
-    'strengths',
-    'gaps',
-    'recommendations',
-    'rewrittenBullets',
-  ],
-  additionalProperties: false,
-};
-
-const candidateToolkitSchema: JsonSchema = {
-  type: 'object',
-  properties: {
-    rewrittenCv: { type: 'string' },
-    coverLetter: { type: 'string' },
-    interviewQa: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          question: { type: 'string' },
-          suggestedAnswer: { type: 'string' },
-        },
-        required: ['question', 'suggestedAnswer'],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ['rewrittenCv', 'coverLetter', 'interviewQa'],
-  additionalProperties: false,
-};
-
-const hrCandidateSchema = {
-  type: 'object',
-  properties: {
-    id: { type: 'string' },
-    filename: { type: 'string' },
-    detectedName: { type: 'string' },
-    score: { type: 'number' },
-    justification: { type: 'string' },
-    strengths: stringArraySchema,
-    concerns: stringArraySchema,
-    interviewRecommendation: {
-      type: 'string',
-      enum: ['strong_yes', 'yes', 'maybe', 'no'],
-    },
-    interviewQuestions: stringArraySchema,
-  },
-  required: [
-    'id',
-    'filename',
-    'detectedName',
-    'score',
-    'justification',
-    'strengths',
-    'concerns',
-    'interviewRecommendation',
-    'interviewQuestions',
-  ],
-  additionalProperties: false,
-} as const;
-
-const hrRankingSchema: JsonSchema = {
-  type: 'object',
-  properties: {
-    candidates: {
-      type: 'array',
-      items: hrCandidateSchema,
-    },
-  },
-  required: ['candidates'],
-  additionalProperties: false,
-};
-
-const schemaByContext: Record<ProviderPromptContext, JsonSchema> = {
-  candidateReview: candidateReviewSchema,
-  candidateToolkit: candidateToolkitSchema,
-  hrRanking: hrRankingSchema,
 };

@@ -1,5 +1,13 @@
-import { AiConfig, HrCvInput, HrRankingResult } from '@/common/aiTypes';
+import {
+  AiConfig,
+  HrCvInput,
+  HrRankingResult,
+  ProviderError,
+} from '@/common/aiTypes';
 import { callProviderRanking } from '@/provider/providerFallback';
+import { isAbortError } from '@/provider/providerUtils';
+
+const DEFAULT_RANKING_CONCURRENCY = 3;
 
 const sortCandidates = (
   result: HrRankingResult,
@@ -25,6 +33,7 @@ export const runHrRankingUseCase = async ({
   outputLocale,
   onProgress,
   signal,
+  concurrency = DEFAULT_RANKING_CONCURRENCY,
 }: {
   config: AiConfig;
   jobTitle: string;
@@ -33,52 +42,99 @@ export const runHrRankingUseCase = async ({
   outputLocale?: 'en-US' | 'pt-BR' | 'es-ES';
   onProgress?(index: number, total: number): void;
   signal?: AbortSignal;
+  concurrency?: number;
 }): Promise<{
   ranking: HrRankingResult;
 }> => {
-  const rankedCandidates = [] as HrRankingResult['candidates'];
+  const rankedCandidates: HrRankingResult['candidates'] = new Array(cvs.length);
+  const workerCount = Math.max(1, Math.min(concurrency, cvs.length));
+  let nextIndex = 0;
+  let startedCount = 0;
+  let fatalError: unknown = null;
 
-  for (let index = 0; index < cvs.length; index += 1) {
+  const evaluateSingle = async (index: number) => {
     const cv = cvs[index];
+    startedCount += 1;
+    onProgress?.(startedCount, cvs.length);
 
-    onProgress?.(index + 1, cvs.length);
+    try {
+      const partial = await callProviderRanking(
+        config,
+        {
+          jobTitle,
+          jobDescription,
+          cvs: [cv],
+          outputLocale,
+        },
+        signal,
+      );
 
-    const partial = await callProviderRanking(
-      config,
-      {
-        jobTitle,
-        jobDescription,
-        cvs: [cv],
-        outputLocale,
-      },
-      signal,
-    );
+      const partialCandidate =
+        partial.candidates.find(candidate => candidate.id === cv.id) ??
+        partial.candidates[0];
 
-    const partialCandidate =
-      partial.candidates.find(candidate => candidate.id === cv.id) ??
-      partial.candidates[0];
+      if (partialCandidate) {
+        rankedCandidates[index] = partialCandidate;
+        return;
+      }
 
-    if (partialCandidate) {
-      rankedCandidates.push(partialCandidate);
-      continue;
+      rankedCandidates[index] = {
+        id: cv.id,
+        filename: cv.filename,
+        score: 0,
+        justification:
+          'No candidate entry was returned for this file. Review manually.',
+        strengths: [],
+        concerns: ['No ranking response was returned for this candidate.'],
+        interviewRecommendation: 'maybe',
+        interviewQuestions: [],
+      };
+    } catch (error) {
+      if (
+        isAbortError(error) ||
+        (error instanceof ProviderError && error.kind === 'auth')
+      ) {
+        fatalError = error;
+        throw error;
+      }
+
+      const reason =
+        error instanceof Error ? error.message : 'Unknown provider error.';
+      rankedCandidates[index] = {
+        id: cv.id,
+        filename: cv.filename,
+        score: 0,
+        justification: `Could not evaluate this candidate (${reason}). Review manually.`,
+        strengths: [],
+        concerns: [`Evaluation error: ${reason}`],
+        interviewRecommendation: 'maybe',
+        interviewQuestions: [],
+      };
     }
+  };
 
-    rankedCandidates.push({
-      id: cv.id,
-      filename: cv.filename,
-      score: 0,
-      justification:
-        'No candidate entry was returned for this file. Review manually.',
-      strengths: [],
-      concerns: ['No ranking response was returned for this candidate.'],
-      interviewRecommendation: 'maybe',
-      interviewQuestions: [],
-    });
-  }
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (!fatalError) {
+      if (signal?.aborted) {
+        throw new DOMException('The operation was aborted.', 'AbortError');
+      }
+
+      const currentIndex = nextIndex;
+      if (currentIndex >= cvs.length) {
+        return;
+      }
+      nextIndex += 1;
+      await evaluateSingle(currentIndex);
+    }
+  });
+
+  await Promise.all(workers);
 
   return {
     ranking: {
-      candidates: sortCandidates({ candidates: rankedCandidates }),
+      candidates: sortCandidates({
+        candidates: rankedCandidates.filter(Boolean),
+      }),
     },
   };
 };

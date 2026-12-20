@@ -1,4 +1,12 @@
-export type AiProviderId = 'gemini' | 'openai' | 'deepseek';
+export type AiProviderId =
+  | 'openai'
+  | 'gemini'
+  | 'claude'
+  | 'bedrock'
+  | 'deepseek'
+  | 'openai-compatible';
+
+export type AiStorageMode = 'memory' | 'session' | 'local';
 
 export type AiConfig = {
   provider: AiProviderId;
@@ -6,6 +14,9 @@ export type AiConfig = {
   model: string;
   savedAt: string;
   redactSensitiveData?: boolean;
+  storageMode?: AiStorageMode;
+  baseUrl?: string;
+  region?: string;
 };
 
 export type TestResult = {
@@ -108,18 +119,86 @@ export type AiProviderAdapter = {
 };
 
 export const PROVIDER_LABELS: Record<AiProviderId, string> = {
-  openai: 'OpenAI',
-  gemini: 'Gemini',
+  openai: 'OpenAI (GPT)',
+  gemini: 'Google Gemini',
+  claude: 'Anthropic Claude',
+  bedrock: 'Amazon Bedrock',
   deepseek: 'DeepSeek',
+  'openai-compatible': 'OpenAI-Compatible / Local',
 };
 
 export const DEFAULT_MODELS: Record<AiProviderId, string> = {
-  openai: 'gpt-5.4-mini',
-  gemini: 'gemini-3.1-flash-lite',
-  deepseek: 'deepseek-v4-flash',
+  openai: 'gpt-6-luna',
+  gemini: 'gemini-3.7-flash',
+  claude: 'claude-sonnet-5-5',
+  bedrock: 'us.anthropic.claude-sonnet-5-5',
+  deepseek: 'deepseek-flash',
+  'openai-compatible': 'llama3.3',
 };
 
-export const PROVIDER_RISK_I18N_KEY: Partial<Record<AiProviderId, string>> = {};
+export const SUGGESTED_MODELS: Record<AiProviderId, string[]> = {
+  openai: [
+    'gpt-6-luna',
+    'gpt-6.2-sol',
+    'gpt-6.3-astra',
+    'gpt-6.1-terra',
+    'gpt-5.4-mini',
+    'gpt-5.4',
+  ],
+  gemini: [
+    'gemini-3.7-flash',
+    'gemini-3.8-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-flash-latest',
+    'gemini-3.1-pro-preview',
+    'gemini-2.5-flash',
+    'gemini-2.5-pro',
+  ],
+  claude: [
+    'claude-sonnet-5-5',
+    'claude-haiku-5-5',
+    'claude-opus-5-5',
+    'claude-fable-5-2',
+    'claude-sonnet-4-6',
+  ],
+  bedrock: [
+    'us.anthropic.claude-sonnet-5-5',
+    'us.anthropic.claude-haiku-5-5',
+    'us.anthropic.claude-opus-4-5-20251101',
+    'us.amazon.nova-pro-v1:0',
+    'us.amazon.nova-lite-v1:0',
+    'us.meta.llama3-3-70b-instruct-v1:0',
+  ],
+  deepseek: ['deepseek-flash', 'deepseek-v4-pro'],
+  'openai-compatible': [
+    'llama3.3',
+    'qwen3:32b',
+    'mistral-large-latest',
+    'deepseek-flash',
+  ],
+};
+
+export const DEFAULT_BASE_URLS: Partial<Record<AiProviderId, string>> = {
+  'openai-compatible': 'http://localhost:11434/v1',
+};
+
+export const DEFAULT_BEDROCK_REGION = 'us-east-1';
+
+export const BEDROCK_REGIONS = [
+  'us-east-1',
+  'us-west-2',
+  'eu-west-1',
+  'eu-central-1',
+  'ap-southeast-1',
+  'ap-northeast-1',
+  'sa-east-1',
+] as const;
+
+export const PROVIDER_RISK_I18N_KEY: Partial<Record<AiProviderId, string>> = {
+  claude: 'provider.setup.risk.claude',
+  bedrock: 'provider.setup.risk.bedrock',
+  'openai-compatible': 'provider.setup.risk.openaiCompatible',
+};
 
 export const DISABLED_PROVIDER_IDS: AiProviderId[] = [];
 
@@ -130,9 +209,17 @@ export const ENABLED_PROVIDER_IDS: AiProviderId[] = (
   Object.keys(PROVIDER_LABELS) as AiProviderId[]
 ).filter(providerIsEnabled);
 
-export const PROVIDERS_WITH_OPTIONAL_API_KEY: AiProviderId[] = [];
+export const PROVIDERS_WITH_OPTIONAL_API_KEY: AiProviderId[] = [
+  'openai-compatible',
+];
 
 export const providerRequiresApiKey = (provider: AiProviderId): boolean =>
   !PROVIDERS_WITH_OPTIONAL_API_KEY.includes(provider);
+
+export const providerUsesBaseUrl = (provider: AiProviderId): boolean =>
+  provider === 'openai-compatible' || provider === 'bedrock';
+
+export const providerUsesRegion = (provider: AiProviderId): boolean =>
+  provider === 'bedrock';
 
 export const AI_CONFIG_STORAGE_KEY = 'curriculum-tools.aiConfig.v1';

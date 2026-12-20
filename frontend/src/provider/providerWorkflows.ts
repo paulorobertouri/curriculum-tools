@@ -25,18 +25,20 @@ export const createStandardWorkflows = (
   executePrompt: ExecutePrompt,
 ): Pick<AiProviderAdapter, 'reviewCandidateCv' | 'rankHrCvs'> => ({
   async reviewCandidateCv(config, input, signal) {
-    const reviewText = await executePrompt(
-      config,
-      buildCandidatePrompt(input),
-      'candidateReview',
-      signal,
-    );
-    const toolkitText = await executePrompt(
-      config,
-      buildCandidateToolkitPrompt(input),
-      'candidateToolkit',
-      signal,
-    );
+    const [reviewText, toolkitText] = await Promise.all([
+      executePrompt(
+        config,
+        buildCandidatePrompt(input),
+        'candidateReview',
+        signal,
+      ),
+      executePrompt(
+        config,
+        buildCandidateToolkitPrompt(input),
+        'candidateToolkit',
+        signal,
+      ),
+    ]);
 
     const review = parseJsonResult(reviewText, normalizeCandidateReview);
     const toolkit = parseJsonResult(

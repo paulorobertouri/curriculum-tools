@@ -9,13 +9,15 @@ import {
   readAiConfig,
   saveAiConfig,
 } from '@/common/aiConfigStorage';
-import { AiConfig, providerIsEnabled } from '@/common/aiTypes';
+import { AiConfig, PROVIDER_LABELS, providerIsEnabled } from '@/common/aiTypes';
 import { useI18n } from '@/common/i18n';
+import { clearAllLocalData } from '@/common/privacyStorage';
 import { CandidateReviewer } from '@/features/reviewer/CandidateReviewer';
 import { HrRanker } from '@/hr/HrRanker';
 import { getProviderAdapter } from '@/provider';
 import { ProviderSetup } from '@/provider/ProviderSetup';
 import { ProviderStatus } from '@/provider/ProviderStatus';
+import { isAbortError } from '@/provider/providerUtils';
 import { QualityHarness } from '@/quality/QualityHarness';
 
 type ActiveTool = 'candidate' | 'hr' | 'quality';
@@ -23,17 +25,21 @@ type ActiveTool = 'candidate' | 'hr' | 'quality';
 export const App = () => {
   const { t } = useI18n();
   const [config, setConfig] = useState<AiConfig | null>(() => readAiConfig());
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [editingConfig, setEditingConfig] = useState(false);
   const [activeTool, setActiveTool] = useState<ActiveTool>('candidate');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isRetesting, setIsRetesting] = useState(false);
   const [undoClearConfig, setUndoClearConfig] = useState<AiConfig | null>(null);
+  const [dataResetVersion, setDataResetVersion] = useState(0);
   const clearTimeoutRef = useRef<number | null>(null);
+  const retestAbortRef = useRef<AbortController | null>(null);
 
   const hasDisabledProvider = config
     ? !providerIsEnabled(config.provider)
     : false;
-  const shouldShowSetup = !config || hasDisabledProvider || editingConfig;
+  const shouldShowSetup =
+    (!config && !isDemoMode) || hasDisabledProvider || editingConfig;
   const isRedactionEnabled = config?.redactSensitiveData !== false;
 
   const activeToolGuide = useMemo(() => {
@@ -61,26 +67,62 @@ export const App = () => {
   }, [activeTool, t]);
 
   const activeContent = useMemo(() => {
-    if (!config) {
+    if (!config && !isDemoMode) {
       return null;
     }
 
     if (activeTool === 'candidate') {
-      return <CandidateReviewer config={config} />;
+      return (
+        <CandidateReviewer
+          key={`candidate-${dataResetVersion}`}
+          config={config}
+          isDemoMode={isDemoMode}
+        />
+      );
     }
 
     if (activeTool === 'hr') {
-      return <HrRanker config={config} />;
+      return (
+        <HrRanker
+          key={`hr-${dataResetVersion}`}
+          config={config}
+          isDemoMode={isDemoMode}
+        />
+      );
     }
 
-    return <QualityHarness config={config} />;
-  }, [activeTool, config]);
+    if (!config) {
+      return (
+        <section className='rounded-3xl border border-cyan-200 bg-cyan-50/70 p-6 text-sm text-cyan-950'>
+          <p className='font-bold'>{t('quality.demoRequiresProvider')}</p>
+          <button
+            type='button'
+            onClick={() => setEditingConfig(true)}
+            className='status-button touch-target mt-3'
+          >
+            {t('provider.status.connectReal')}
+          </button>
+        </section>
+      );
+    }
+
+    return (
+      <QualityHarness key={`quality-${dataResetVersion}`} config={config} />
+    );
+  }, [activeTool, config, dataResetVersion, isDemoMode, t]);
 
   const handleSave = (nextConfig: AiConfig) => {
     saveAiConfig(nextConfig);
     setConfig(nextConfig);
+    setIsDemoMode(false);
     setEditingConfig(false);
     setStatusMessage(t('provider.status.saved'));
+  };
+
+  const handleTryDemo = () => {
+    setIsDemoMode(true);
+    setEditingConfig(false);
+    setStatusMessage(null);
   };
 
   const handleClear = () => {
@@ -99,8 +141,19 @@ export const App = () => {
 
     clearAiConfig();
     setConfig(null);
+    setIsDemoMode(false);
     setEditingConfig(false);
     setStatusMessage(t('provider.status.cleared'));
+  };
+
+  const handleClearAllData = () => {
+    clearAllLocalData();
+    setConfig(null);
+    setIsDemoMode(false);
+    setUndoClearConfig(null);
+    setEditingConfig(false);
+    setDataResetVersion(version => version + 1);
+    setStatusMessage(t('provider.status.allDataCleared'));
   };
 
   const handleUndoClear = () => {
@@ -124,6 +177,7 @@ export const App = () => {
       if (clearTimeoutRef.current) {
         window.clearTimeout(clearTimeoutRef.current);
       }
+      retestAbortRef.current?.abort();
     },
     [],
   );
@@ -155,10 +209,12 @@ export const App = () => {
       return;
     }
 
+    retestAbortRef.current?.abort();
+    const controller = new AbortController();
+    retestAbortRef.current = controller;
+
     setIsRetesting(true);
     setStatusMessage(null);
-
-    const controller = new AbortController();
 
     try {
       const result = await getProviderAdapter(config.provider).testConnection(
@@ -167,7 +223,7 @@ export const App = () => {
       );
       setStatusMessage(result.message);
     } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return;
+      if (isAbortError(error)) return;
 
       setStatusMessage(
         error instanceof Error ? error.message : t('provider.status.failed'),
@@ -183,10 +239,20 @@ export const App = () => {
         <ProviderSetup
           initialConfig={hasDisabledProvider ? null : config}
           onSave={handleSave}
+          onCancel={
+            editingConfig && (config || isDemoMode)
+              ? () => setEditingConfig(false)
+              : undefined
+          }
+          onTryDemo={!editingConfig ? handleTryDemo : undefined}
         />
       </ErrorBoundary>
     );
   }
+
+  const storageLabel = config
+    ? t(`provider.status.storage.${config.storageMode ?? 'memory'}`)
+    : t('provider.status.storage.memory');
 
   return (
     <ErrorBoundary fallback={<GlobalErrorPage />}>
@@ -198,11 +264,13 @@ export const App = () => {
 
         <ProviderStatus
           config={config}
+          isDemoMode={isDemoMode}
           isTesting={isRetesting}
           message={statusMessage}
           onRetest={handleRetest}
           onEdit={() => setEditingConfig(true)}
           onClear={handleClear}
+          onClearAllData={handleClearAllData}
         />
 
         <div className='relative mx-auto w-full max-w-6xl px-4 py-2 sm:px-6 lg:px-8 lg:py-2'>
@@ -213,7 +281,7 @@ export const App = () => {
                   <div className='flex flex-wrap items-center gap-2'>
                     <p className='eyebrow'>{t('app.kicker')}</p>
                     <span className='rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-600'>
-                      Browser-first workflow
+                      {t('app.badge')}
                     </span>
                   </div>
                   <div className='space-y-2'>
@@ -234,7 +302,7 @@ export const App = () => {
                 className='grid gap-2 rounded-3xl border border-slate-200 bg-slate-50 p-2 sm:grid-cols-3'
                 role='tablist'
                 aria-orientation='horizontal'
-                aria-label='Main tools'
+                aria-label={t('app.navLabel')}
               >
                 <button
                   className={toolButtonClass(activeTool === 'candidate')}
@@ -299,14 +367,17 @@ export const App = () => {
             </section>
           ) : null}
 
-          <section className='mt-2 rounded-3xl border border-amber-200/70 bg-amber-50/90 p-2 text-sm leading-6 text-amber-900 shadow-sm'>
-            {t('app.privacy', {
-              provider: config.provider,
-              redaction: isRedactionEnabled
-                ? t('provider.redaction.enabled')
-                : t('provider.redaction.disabled'),
-            })}
-          </section>
+          {config ? (
+            <section className='mt-2 rounded-3xl border border-amber-200/70 bg-amber-50/90 p-2 text-sm leading-6 text-amber-900 shadow-sm'>
+              {t('app.privacy', {
+                storage: storageLabel,
+                provider: PROVIDER_LABELS[config.provider],
+                redaction: isRedactionEnabled
+                  ? t('provider.redaction.enabled')
+                  : t('provider.redaction.disabled'),
+              })}
+            </section>
+          ) : null}
 
           <section className='mt-2 rounded-3xl border border-slate-200 bg-white p-3 shadow-sm'>
             <p className='text-xs font-bold uppercase tracking-wide text-slate-500'>

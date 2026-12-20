@@ -9,6 +9,8 @@ const CPF_REGEX = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g;
 const CNPJ_REGEX = /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g;
 const SSN_REGEX = /\b\d{3}-\d{2}-\d{4}\b/g;
 
+const RETRYABLE_STATUS_CODES = new Set([429, 502, 503, 504]);
+
 const redactLabelValue = (
   text: string,
   labels: string[],
@@ -75,6 +77,72 @@ export const sanitizePromptForProvider = (
     .replace(SSN_REGEX, '[REDACTED_DOCUMENT]');
 };
 
+const sleepWithSignal = (ms: number, signal?: AbortSignal): Promise<void> =>
+  new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('The operation was aborted.', 'AbortError'));
+      return;
+    }
+
+    const timer = globalThis.setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+
+    const onAbort = () => {
+      globalThis.clearTimeout(timer);
+      reject(new DOMException('The operation was aborted.', 'AbortError'));
+    };
+
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+
+export const fetchWithRetry = async (
+  url: string,
+  init: RequestInit,
+  options: {
+    maxRetries?: number;
+    baseDelayMs?: number;
+    retryOn429?: boolean;
+  } = {},
+): Promise<Response> => {
+  const maxRetries = options.maxRetries ?? 0;
+  const baseDelayMs = options.baseDelayMs ?? 300;
+  const retryOn429 = options.retryOn429 ?? true;
+  let attempt = 0;
+
+  while (true) {
+    const response = await fetch(url, init);
+    const shouldRetryStatus =
+      RETRYABLE_STATUS_CODES.has(response.status) &&
+      (retryOn429 || response.status !== 429);
+    if (response.ok || attempt >= maxRetries || !shouldRetryStatus) {
+      return response;
+    }
+
+    attempt += 1;
+    const retryAfterRaw = response.headers?.get?.('retry-after');
+    const retryAfterSeconds = retryAfterRaw
+      ? Number.parseFloat(retryAfterRaw)
+      : Number.NaN;
+    const delayMs =
+      Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+        ? Math.min(retryAfterSeconds * 1000, 4000)
+        : baseDelayMs * 2 ** (attempt - 1);
+
+    await sleepWithSignal(delayMs, init.signal ?? undefined);
+  }
+};
+
+export const normalizeBaseUrl = (
+  baseUrl: string | undefined,
+  fallback: string,
+): string => {
+  const trimmed = baseUrl?.trim();
+  const resolved = trimmed && trimmed.length > 0 ? trimmed : fallback;
+  return resolved.replace(/\/+$/, '');
+};
+
 export const assertSuccessfulResponse = async (response: Response) => {
   if (response.ok) {
     return;
@@ -128,6 +196,9 @@ export const ensureNonEmptyResponse = (text: string) => {
     );
   }
 };
+
+export const isAbortError = (error: unknown): boolean =>
+  error instanceof Error && error.name === 'AbortError';
 
 export const toProviderError = (error: unknown): ProviderError => {
   if (error instanceof ProviderError) {
