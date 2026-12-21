@@ -1,12 +1,7 @@
 import type { ScoringRubricWeights } from '@/common/scoringRubric';
 
 export type AiProviderId =
-  | 'openai'
-  | 'gemini'
-  | 'claude'
-  | 'bedrock'
-  | 'deepseek'
-  | 'openai-compatible';
+  'openai' | 'gemini' | 'claude' | 'bedrock' | 'deepseek' | 'openai-compatible';
 
 export type AiStorageMode = 'memory' | 'session' | 'local';
 
@@ -91,12 +86,7 @@ export type HrRankingResult = {
 };
 
 export type ProviderErrorKind =
-  | 'auth'
-  | 'quota'
-  | 'network'
-  | 'provider'
-  | 'parse'
-  | 'validation';
+  'auth' | 'quota' | 'network' | 'provider' | 'parse' | 'validation';
 
 export class ProviderError extends Error {
   constructor(
