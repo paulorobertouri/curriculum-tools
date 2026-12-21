@@ -20,13 +20,14 @@ How **Curriculum Tools** is formatted, linted, type-checked, tested, and verifie
 
 | Tool                                            | Scope                                                        | Local Command                       | CI Job                |
 | ----------------------------------------------- | ------------------------------------------------------------ | ----------------------------------- | --------------------- |
-| Prettier + import sort plugin                   | Code, JSON, Markdown formatting                              | `pnpm run format`                   | Local / pre-commit    |
+| Prettier + import sort plugin                   | Code, JSON, Markdown formatting                              | `pnpm run format`                   | `CI / quality`        |
 | ESLint 10 + `typescript-eslint` + `react-hooks` | TypeScript and React rules (`eslint.config.js`)              | `pnpm run lint`                     | `CI / quality`        |
 | TypeScript (`tsc -b`)                           | Strict project-reference type checking                       | `pnpm run build`                    | `CI / quality`        |
-| Vite 8                                          | Production bundle & chunk splitting (`wwwroot/`)             | `pnpm run build`                    | `CI / quality`        |
-| Vitest 4 + `@vitest/coverage-v8`                | Unit/component tests and coverage gates (`vitest.config.ts`) | `pnpm run test:coverage`            | `CI / quality`        |
+| Vite 8                                          | Production bundle & Pages base-path build (`wwwroot/`)       | `pnpm run build:pages`              | `CI / quality`        |
+| Vitest 5 + `@vitest/coverage-v8`                | Unit/component tests and coverage gates (`vitest.config.ts`) | `pnpm run test:coverage`            | `CI / quality`        |
 | Playwright                                      | Real-browser end-to-end tests (`tests/e2e/`)                 | `pnpm run test:e2e`                 | `CI / e2e`            |
 | Repository Contract                             | Standard Makefile and directory layout check                 | `bash scripts/validate-contract.sh` | `contract / validate` |
+| GitHub Pages Deployment                         | Builds `/curriculum-tools/` bundle & publishes to Pages repo | `make publish`                      | `Deploy GitHub Pages` |
 | Dependabot                                      | Weekly grouped npm and GitHub Actions updates                | `.github/dependabot.yml`            | GitHub Dependabot     |
 
 ## Coverage Thresholds
@@ -55,6 +56,7 @@ The live Gemini spec reads `GEMINI_API_KEY` from the environment or `.env` (neve
 
 ## CI Workflows
 
-- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml): runs on pushes to `main` and all pull requests with two jobs (`quality`: lint, typecheck/build, unit tests + coverage; `e2e`: installs Playwright Chromium and runs `pnpm run test:e2e`).
-- [`.github/workflows/contract.yml`](../.github/workflows/contract.yml): validates Makefile targets and directory layout via `scripts/validate-contract.sh`.
-- [`.github/dependabot.yml`](../.github/dependabot.yml): weekly dependency updates for npm and GitHub Actions.
+- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml): runs on pushes to `main` and all pull requests with two jobs (`quality`: format check, lint, typecheck/build, Pages base-path build, unit tests + coverage; `e2e`: installs Playwright Chromium and runs `pnpm run test:e2e`).
+- [`.github/workflows/contract.yml`](../.github/workflows/contract.yml): validates Makefile targets (`install`, `build`, `build-pages`, `publish`, `run`, `test`, `lint`, `format`, `clean`) and directory layout via `scripts/validate-contract.sh`.
+- [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml): runs on pushes to `main` and manual dispatch; builds the `/curriculum-tools/` bundle, uploads it as a workflow artifact, and publishes to `paulorobertouri/paulorobertouri.github.io` when `PAGES_DEPLOY_TOKEN` is configured (falling back to local `make publish` otherwise).
+- [`.github/dependabot.yml`](../.github/dependabot.yml): weekly grouped dependency updates for npm dev-dependencies and GitHub Actions.

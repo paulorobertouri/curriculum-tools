@@ -10,9 +10,7 @@ import { buildHrPrompt } from '@/prompts/hrPrompt';
 import { parseJsonResult } from '@/provider/responseParsing';
 
 export type ProviderPromptContext =
-  | 'candidateReview'
-  | 'candidateToolkit'
-  | 'hrRanking';
+  'candidateReview' | 'candidateToolkit' | 'hrRanking';
 
 type ExecutePrompt = (
   config: AiConfig,

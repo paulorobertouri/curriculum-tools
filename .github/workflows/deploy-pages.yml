@@ -1,0 +1,76 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  APP_SLUG: curriculum-tools
+  PAGES_REPO: paulorobertouri/paulorobertouri.github.io
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build GitHub Pages bundle
+        run: pnpm run build:pages
+
+      - name: Upload Pages bundle artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.APP_SLUG }}-pages-bundle
+          path: wwwroot
+          retention-days: 14
+
+      - name: Checkout portfolio repository
+        if: ${{ secrets.PAGES_DEPLOY_TOKEN != '' }}
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.PAGES_REPO }}
+          path: .pages-repo
+          token: ${{ secrets.PAGES_DEPLOY_TOKEN }}
+
+      - name: Publish bundle to portfolio repository
+        if: ${{ secrets.PAGES_DEPLOY_TOKEN != '' }}
+        env:
+          PAGES_TARGET_DIR: ${{ github.workspace }}/.pages-repo/${{ env.APP_SLUG }}
+        run: |
+          node ./scripts/publish-pages.mjs
+          cd .pages-repo
+          if [ -n "$(git status --porcelain -- "$APP_SLUG")" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- "$APP_SLUG"
+            git commit -m "chore(pages): publish ${APP_SLUG} (${GITHUB_SHA::7})"
+            git push origin main
+          else
+            echo "No changes to publish for ${APP_SLUG}."
+          fi
+
+      - name: Notice when cross-repo publish token is not configured
+        if: ${{ secrets.PAGES_DEPLOY_TOKEN == '' }}
+        run: |
+          echo "::notice title=Cross-repo publish skipped::PAGES_DEPLOY_TOKEN secret is not configured. The Pages bundle was built and uploaded as an artifact. Add a fine-grained PAT with Contents write permission on ${PAGES_REPO} as PAGES_DEPLOY_TOKEN to automate publishing, or run 'make publish' locally."

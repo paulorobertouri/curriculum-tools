@@ -10,7 +10,7 @@ check_makefile() {
   local makefile="Makefile"
   [ -f "$makefile" ] || fail "missing Makefile"
 
-  local targets=(install build run test lint format clean)
+  local targets=(install build build-pages publish run test lint format clean)
   for target in "${targets[@]}"; do
     grep -Eq "^[[:space:]]*${target}:" "$makefile" || fail "missing Makefile target: ${target}"
   done

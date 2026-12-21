@@ -3,11 +3,10 @@ import path from 'path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import tsconfigPaths from 'vite-tsconfig-paths';
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), tsconfigPaths()],
+  plugins: [react(), tailwindcss()],
   build: {
     outDir: './wwwroot',
     emptyOutDir: true,
@@ -29,8 +28,9 @@ export default defineConfig({
     },
   },
   resolve: {
+    tsconfigPaths: true,
     alias: {
-      '@': path.resolve(__dirname, './frontend/src'),
+      '@': path.resolve(import.meta.dirname, './frontend/src'),
     },
   },
 });

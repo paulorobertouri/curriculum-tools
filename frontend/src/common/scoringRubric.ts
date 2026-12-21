@@ -6,10 +6,7 @@ export type ScoringRubricWeights = {
 };
 
 export type RubricPresetId =
-  | 'balanced'
-  | 'technical'
-  | 'leadership'
-  | 'early_career';
+  'balanced' | 'technical' | 'leadership' | 'early_career';
 
 export const DEFAULT_SCORING_RUBRIC: ScoringRubricWeights = {
   skills: 40,
