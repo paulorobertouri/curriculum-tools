@@ -45,8 +45,19 @@ jobs:
           path: wwwroot
           retention-days: 14
 
+      - name: Check deploy token
+        id: token-check
+        env:
+          PAGES_DEPLOY_TOKEN: ${{ secrets.PAGES_DEPLOY_TOKEN }}
+        run: |
+          if [ -n "$PAGES_DEPLOY_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout portfolio repository
-        if: ${{ secrets.PAGES_DEPLOY_TOKEN != '' }}
+        if: steps.token-check.outputs.configured == 'true'
         uses: actions/checkout@v7
         with:
           repository: ${{ env.PAGES_REPO }}
@@ -54,7 +65,7 @@ jobs:
           token: ${{ secrets.PAGES_DEPLOY_TOKEN }}
 
       - name: Publish bundle to portfolio repository
-        if: ${{ secrets.PAGES_DEPLOY_TOKEN != '' }}
+        if: steps.token-check.outputs.configured == 'true'
         env:
           PAGES_TARGET_DIR: ${{ github.workspace }}/.pages-repo/${{ env.APP_SLUG }}
         run: |
@@ -71,6 +82,6 @@ jobs:
           fi
 
       - name: Notice when cross-repo publish token is not configured
-        if: ${{ secrets.PAGES_DEPLOY_TOKEN == '' }}
+        if: steps.token-check.outputs.configured != 'true'
         run: |
           echo "::notice title=Cross-repo publish skipped::PAGES_DEPLOY_TOKEN secret is not configured. The Pages bundle was built and uploaded as an artifact. Add a fine-grained PAT with Contents write permission on ${PAGES_REPO} as PAGES_DEPLOY_TOKEN to automate publishing, or run 'make publish' locally."
