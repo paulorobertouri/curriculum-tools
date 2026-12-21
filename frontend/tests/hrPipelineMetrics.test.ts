@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  HrRankingResult,
-  InterviewRecommendation,
-} from '@/common/aiTypes';
+import { HrRankingResult, InterviewRecommendation } from '@/common/aiTypes';
 import { buildHrPipelineMetrics } from '@/common/hrPipelineMetrics';
 
 const makeCandidate = (

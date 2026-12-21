@@ -1,10 +1,7 @@
 import { AiConfig } from '@/common/aiTypes';
-import {
-  candidateFixtures,
-  hrFixtures,
-} from '@/common/evaluationFixtures';
-import { buildCandidateQualitySummary } from '@/common/reviewQuality';
+import { candidateFixtures, hrFixtures } from '@/common/evaluationFixtures';
 import { EvaluationRun } from '@/common/evaluationHarnessStorage';
+import { buildCandidateQualitySummary } from '@/common/reviewQuality';
 import { PROMPT_VERSIONS } from '@/prompts/promptVersions';
 import { getProviderAdapter } from '@/provider';
 

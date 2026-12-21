@@ -10,6 +10,8 @@ export default defineConfig({
   plugins: [react(), tsconfigPaths()],
   test: {
     environment: 'jsdom',
+    pool: 'forks',
+    maxWorkers: 4,
     globals: true,
     include: ['frontend/tests/**/*.test.ts', 'frontend/tests/**/*.test.tsx'],
     exclude: ['tests/e2e/**', 'node_modules/**', 'dist/**'],
@@ -24,7 +26,6 @@ export default defineConfig({
         'scripts/**',
         'frontend/tests/**',
         'playwright.config.ts',
-        'tailwind.config.js',
         'eslint.config.js',
       ],
       thresholds: {

@@ -4,10 +4,7 @@
  */
 import { useMemo } from 'react';
 
-import {
-  HrRankingResult,
-  InterviewRecommendation,
-} from '@/common/aiTypes';
+import { HrRankingResult, InterviewRecommendation } from '@/common/aiTypes';
 import { buildHrPipelineMetrics } from '@/common/hrPipelineMetrics';
 import { useI18n } from '@/common/i18n';
 

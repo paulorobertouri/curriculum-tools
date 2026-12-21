@@ -1,4 +1,9 @@
-import { defineConfig /* _devices */ } from '@playwright/test';
+import fs from 'node:fs';
+
+import { defineConfig, devices } from '@playwright/test';
+
+const useSystemChrome =
+  !process.env.CI && fs.existsSync('/usr/bin/google-chrome');
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -6,28 +11,26 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: 'html',
+  reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: 'http://localhost:4173',
     trace: 'on-first-retry',
-    screenshot: 'on',
+    screenshot: 'only-on-failure',
     video: 'on-first-retry',
   },
   projects: [
     {
-      name: 'google-chrome',
+      name: 'chromium',
       use: {
-        channel: 'chrome',
-        launchOptions: {
-          executablePath: '/usr/bin/google-chrome',
-        },
+        ...devices['Desktop Chrome'],
+        ...(useSystemChrome ? { channel: 'chrome' } : {}),
       },
     },
   ],
   webServer: {
-    command: 'npm run dev -- --port 4173',
+    command: 'pnpm exec vite --port 4173',
     url: 'http://localhost:4173',
-    reuseExistingServer: false,
+    reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
 });

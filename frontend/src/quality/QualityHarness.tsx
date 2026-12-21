@@ -15,10 +15,7 @@ import {
 import { Fragment, ReactNode, useMemo, useState } from 'react';
 
 import { AiConfig } from '@/common/aiTypes';
-import {
-  candidateFixtures,
-  hrFixtures,
-} from '@/common/evaluationFixtures';
+import { candidateFixtures, hrFixtures } from '@/common/evaluationFixtures';
 import { EvaluationRun } from '@/common/evaluationHarnessStorage';
 import { useI18n } from '@/common/i18n';
 import {

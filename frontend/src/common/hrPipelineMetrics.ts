@@ -1,10 +1,7 @@
 /**
  * Extended hiring pipeline analytics built on top of HR ranking results.
  */
-import {
-  HrRankingResult,
-  InterviewRecommendation,
-} from '@/common/aiTypes';
+import { HrRankingResult, InterviewRecommendation } from '@/common/aiTypes';
 import { extractKeywords } from '@/common/textAnalysis';
 
 export type ScoreDistributionBucket = {

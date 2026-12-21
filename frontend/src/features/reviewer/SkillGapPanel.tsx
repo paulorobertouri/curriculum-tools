@@ -4,11 +4,8 @@
  */
 import { useMemo } from 'react';
 
-import {
-  SkillGapResult,
-  analyzeSkillGap,
-} from '@/common/skillGapAnalysis';
 import { useI18n } from '@/common/i18n';
+import { SkillGapResult, analyzeSkillGap } from '@/common/skillGapAnalysis';
 
 type SkillGapPanelProps = {
   jobDescription: string;

@@ -2,16 +2,29 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  Eye,
+  EyeOff,
   LayoutGrid,
   Loader2,
+  Printer,
   Sparkles,
   Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
-import { ChangeEvent, useMemo, useState } from 'react';
+import {
+  ChangeEvent,
+  DragEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { List } from '@/common/List';
 import { MetricBar } from '@/common/MetricBar';
 import { ResultPanel } from '@/common/ResultPanel';
+import { RubricEditor } from '@/common/RubricEditor';
 import { Score } from '@/common/Score';
 import { TextArea } from '@/common/TextArea';
 import { TextField } from '@/common/TextField';
@@ -21,11 +34,8 @@ import {
   HrRankingResult,
   RankedCandidate,
 } from '@/common/aiTypes';
-import { buildHrMetricsSummary } from '@/common/hrMetricsSummary';
-import {
-  buildHrCandidateQualitySummary,
-  buildHrRankDiffSummary,
-} from '@/common/reviewQuality';
+import { estimatePromptCost, formatEstimatedUsd } from '@/common/costEstimator';
+import { DEMO_HR_INPUT, DEMO_HR_RESULT } from '@/common/demoData';
 import {
   downloadHrCsvFile,
   downloadInterviewerBrief,
@@ -40,15 +50,26 @@ import {
   HrDecisionMap,
   HrDecisionStatus,
 } from '@/common/hrDecisionsStorage';
+import { buildHrMetricsSummary } from '@/common/hrMetricsSummary';
 import { useI18n } from '@/common/i18n';
+import {
+  buildHrCandidateQualitySummary,
+  buildHrRankDiffSummary,
+} from '@/common/reviewQuality';
+import {
+  DEFAULT_SCORING_RUBRIC,
+  ScoringRubricWeights,
+} from '@/common/scoringRubric';
 import { CandidateComparisonMatrix } from '@/hr/CandidateComparisonMatrix';
 import { HrFunnelChart } from '@/hr/HrFunnelChart';
 import { HrScoreHistogram } from '@/hr/HrScoreHistogram';
 import { loadHrDecisions, persistHrDecisions } from '@/hr/hrDecisionsGateway';
 import { runHrRankingUseCase } from '@/hr/runHrRankingUseCase';
+import { isAbortError } from '@/provider/providerUtils';
 
 type HrRankerProps = {
-  readonly config: AiConfig;
+  readonly config: AiConfig | null;
+  readonly isDemoMode?: boolean;
 };
 
 type FileStatus = HrCvInput & {
@@ -56,11 +77,19 @@ type FileStatus = HrCvInput & {
   error?: string;
 };
 
-export function HrRanker({ config }: HrRankerProps) {
+export function HrRanker({ config, isDemoMode = false }: HrRankerProps) {
   const { locale, t } = useI18n();
-  const [jobTitle, setJobTitle] = useState('');
-  const [jobDescription, setJobDescription] = useState('');
-  const [files, setFiles] = useState<FileStatus[]>([]);
+  const [jobTitle, setJobTitle] = useState(() =>
+    isDemoMode ? DEMO_HR_INPUT.jobTitle : '',
+  );
+  const [jobDescription, setJobDescription] = useState(() =>
+    isDemoMode ? DEMO_HR_INPUT.jobDescription : '',
+  );
+  const [files, setFiles] = useState<FileStatus[]>(() =>
+    isDemoMode
+      ? DEMO_HR_INPUT.cvs.map(cv => ({ ...cv, status: 'ready' as const }))
+      : [],
+  );
   const [result, setResult] = useState<HrRankingResult | null>(null);
   const [previousResult, setPreviousResult] = useState<HrRankingResult | null>(
     null,
@@ -70,11 +99,29 @@ export function HrRanker({ config }: HrRankerProps) {
     loadHrDecisions(),
   );
   const [error, setError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFormCollapsed, setIsFormCollapsed] = useState(false);
   const [isMatrixOpen, setIsMatrixOpen] = useState(false);
   const [processingLabel, setProcessingLabel] = useState<string | null>(null);
+  const [rubric, setRubric] = useState<ScoringRubricWeights>({
+    ...DEFAULT_SCORING_RUBRIC,
+  });
+  const [blindMode, setBlindMode] = useState(false);
+  const [revealIdentities, setRevealIdentities] = useState(false);
+  const [realFilenamesById, setRealFilenamesById] = useState<
+    Record<string, string>
+  >({});
+
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(
+    () => () => {
+      abortControllerRef.current?.abort();
+    },
+    [],
+  );
 
   let resultStatus: 'loading' | 'ready' | 'empty' = 'empty';
   if (isProcessing) {
@@ -107,9 +154,7 @@ export function HrRanker({ config }: HrRankerProps) {
     });
   };
 
-  const handleFiles = async (event: ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = Array.from(event.target.files ?? []);
-
+  const processSelectedFiles = async (selectedFiles: File[]) => {
     if (selectedFiles.length === 0) {
       return;
     }
@@ -147,6 +192,43 @@ export function HrRanker({ config }: HrRankerProps) {
     setIsExtracting(false);
   };
 
+  const handleFiles = async (event: ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(event.target.files ?? []);
+    await processSelectedFiles(selectedFiles);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = async (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    const dropped = Array.from(event.dataTransfer.files ?? []);
+    await processSelectedFiles(dropped);
+  };
+
+  const handleLoadSample = () => {
+    setJobTitle(DEMO_HR_INPUT.jobTitle);
+    setJobDescription(DEMO_HR_INPUT.jobDescription);
+    setFiles(
+      DEMO_HR_INPUT.cvs.map(cv => ({ ...cv, status: 'ready' as const })),
+    );
+    setError(null);
+  };
+
+  const handleCancelProcessing = () => {
+    abortControllerRef.current?.abort();
+    setIsProcessing(false);
+    setProcessingLabel(null);
+  };
+
   const removeFile = (id: string) => {
     setFiles(prev => prev.filter(f => f.id !== id));
   };
@@ -168,10 +250,32 @@ export function HrRanker({ config }: HrRankerProps) {
       return;
     }
 
+    if (isDemoMode || !config) {
+      setRawCvById(
+        validFiles.reduce(
+          (acc, file) => ({ ...acc, [file.id]: file.text }),
+          {},
+        ),
+      );
+      setRealFilenamesById(
+        validFiles.reduce(
+          (acc, file) => ({ ...acc, [file.id]: file.filename }),
+          {},
+        ),
+      );
+      setRevealIdentities(!blindMode);
+      setPreviousResult(result);
+      setResult(DEMO_HR_RESULT);
+      setIsFormCollapsed(true);
+      return;
+    }
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setIsProcessing(true);
     setProcessingLabel(t('hr.processing'));
-
-    const controller = new AbortController();
 
     try {
       const { ranking } = await runHrRankingUseCase({
@@ -184,6 +288,8 @@ export function HrRanker({ config }: HrRankerProps) {
           text: f.text,
         })),
         outputLocale: locale,
+        rubric,
+        blindMode,
         onProgress: (index, total) => {
           setProcessingLabel(t('hr.batchProcessing', { index, total }));
         },
@@ -196,13 +302,19 @@ export function HrRanker({ config }: HrRankerProps) {
           {},
         ),
       );
+      setRealFilenamesById(
+        validFiles.reduce(
+          (acc, file) => ({ ...acc, [file.id]: file.filename }),
+          {},
+        ),
+      );
+      setRevealIdentities(!blindMode);
 
       setPreviousResult(result);
       setResult(ranking);
       setIsFormCollapsed(true);
     } catch (processError) {
-      if (processError instanceof Error && processError.name === 'AbortError')
-        return;
+      if (isAbortError(processError)) return;
 
       setError(
         processError instanceof Error
@@ -224,6 +336,37 @@ export function HrRanker({ config }: HrRankerProps) {
     if (!previousResult || !result) return null;
     return buildHrRankDiffSummary(previousResult, result);
   }, [previousResult, result]);
+
+  const batchCostLabel = useMemo(() => {
+    const ready = files.filter(file => file.status === 'ready' && file.text);
+    if (!config || ready.length === 0) return null;
+    return formatEstimatedUsd(
+      estimatePromptCost({
+        provider: config.provider,
+        model: config.model,
+        prompts: ready.map(
+          file => `${jobTitle}\n${jobDescription}\n${file.text}`,
+        ),
+      }),
+    );
+  }, [config, files, jobDescription, jobTitle]);
+
+  const displayedCandidates = useMemo(() => {
+    if (!result) return [];
+    return result.candidates.map((candidate, index) => {
+      if (blindMode && !revealIdentities) {
+        return {
+          ...candidate,
+          detectedName: `Candidate #${index + 1}`,
+          filename: `candidate-${index + 1}.txt`,
+        };
+      }
+      return {
+        ...candidate,
+        filename: realFilenamesById[candidate.id] ?? candidate.filename,
+      };
+    });
+  }, [blindMode, realFilenamesById, result, revealIdentities]);
 
   return (
     <div className='tool-stack'>
@@ -248,9 +391,18 @@ export function HrRanker({ config }: HrRankerProps) {
 
         {!isFormCollapsed && (
           <form className='mt-2 grid gap-2' onSubmit={handleSubmit}>
-            <p className='text-sm leading-6 text-slate-600'>
-              {t('hr.description')}
-            </p>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <p className='text-sm leading-6 text-slate-600'>
+                {t('hr.description')}
+              </p>
+              <button
+                type='button'
+                onClick={handleLoadSample}
+                className='status-button touch-target text-xs'
+              >
+                {t('hr.loadSample')}
+              </button>
+            </div>
 
             <TextField
               label={t('candidate.jobTitle')}
@@ -264,10 +416,23 @@ export function HrRanker({ config }: HrRankerProps) {
               rows={6}
             />
 
-            <div className='space-y-2'>
-              <label className='field-label' htmlFor='hr-files'>
-                {t('hr.upload')}
-              </label>
+            <div
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={[
+                'space-y-2 rounded-2xl border-2 border-dashed p-3 transition-colors',
+                isDragging
+                  ? 'border-cyan-500 bg-cyan-50/70'
+                  : 'border-slate-200 bg-slate-50/50',
+              ].join(' ')}
+            >
+              <div className='flex items-center gap-2'>
+                <Upload className='h-4 w-4 text-slate-500' />
+                <label className='field-label' htmlFor='hr-files'>
+                  {t('hr.upload')}
+                </label>
+              </div>
               <input
                 id='hr-files'
                 multiple
@@ -278,7 +443,7 @@ export function HrRanker({ config }: HrRankerProps) {
                 disabled={isExtracting}
               />
               <p className='text-xs leading-5 text-slate-500'>
-                {t('hr.uploadHint')}
+                {t('hr.uploadHint')} {t('hr.dropzoneHint')}
               </p>
             </div>
 
@@ -336,22 +501,54 @@ export function HrRanker({ config }: HrRankerProps) {
                 </ul>
               </div>
             )}
+            <RubricEditor value={rubric} onChange={setRubric} />
+
+            <label className='flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700'>
+              <input
+                type='checkbox'
+                checked={blindMode}
+                onChange={event => setBlindMode(event.target.checked)}
+                className='mt-0.5 h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500'
+              />
+              <span>
+                <span className='block font-bold text-slate-900'>
+                  {t('hr.blindMode.label')}
+                </span>
+                {t('hr.blindMode.help')}
+              </span>
+            </label>
+
             {error && <p className='error-message'>{error}</p>}
 
-            <button
-              className='submit-button touch-target group mt-2 w-full'
-              type='submit'
-              disabled={isProcessing || isExtracting || files.length === 0}
-            >
+            <div className='mt-2 flex flex-wrap gap-2'>
+              <button
+                className='submit-button touch-target group flex-1'
+                type='submit'
+                disabled={isProcessing || isExtracting || files.length === 0}
+              >
+                {isProcessing ? (
+                  <Loader2 className='h-4 w-4 animate-spin' />
+                ) : (
+                  <Sparkles className='h-4 w-4' />
+                )}
+                {isProcessing ? t('hr.processing') : t('hr.process')}
+              </button>
               {isProcessing ? (
-                <Loader2 className='h-4 w-4 animate-spin' />
-              ) : (
-                <Sparkles className='h-4 w-4' />
-              )}
-              {isProcessing ? t('hr.processing') : t('hr.process')}
-            </button>
+                <button
+                  type='button'
+                  onClick={handleCancelProcessing}
+                  className='status-button touch-target text-rose-700'
+                >
+                  <X className='h-4 w-4' />
+                  {t('common.cancel')}
+                </button>
+              ) : null}
+            </div>
             <p className='text-xs leading-5 text-slate-500'>
               {t('hr.processHint')}
+              {batchCostLabel
+                ? ` ${t('candidate.estimatedCost', { cost: batchCostLabel })}`
+                : ''}
             </p>
           </form>
         )}
@@ -439,11 +636,34 @@ export function HrRanker({ config }: HrRankerProps) {
               </div>
             </div>
 
-            <div className='flex items-center justify-between'>
-              <h3 className='text-lg font-black text-slate-950'>
-                {t('hr.rankList')}
-              </h3>
-              <div className='flex gap-2'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <div className='flex items-center gap-2'>
+                <h3 className='text-lg font-black text-slate-950'>
+                  {t('hr.rankList')}
+                </h3>
+                {blindMode ? (
+                  <span className='rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-800'>
+                    {t('hr.blindMode.badge')}
+                  </span>
+                ) : null}
+              </div>
+              <div className='flex flex-wrap gap-2 no-print'>
+                {blindMode ? (
+                  <button
+                    className='status-button touch-target text-xs'
+                    type='button'
+                    onClick={() => setRevealIdentities(prev => !prev)}
+                  >
+                    {revealIdentities ? (
+                      <EyeOff className='h-3.5 w-3.5' />
+                    ) : (
+                      <Eye className='h-3.5 w-3.5' />
+                    )}
+                    {revealIdentities
+                      ? t('hr.blindMode.hide')
+                      : t('hr.blindMode.reveal')}
+                  </button>
+                ) : null}
                 <button
                   className='status-button touch-target text-xs'
                   type='button'
@@ -455,7 +675,7 @@ export function HrRanker({ config }: HrRankerProps) {
 
                 {isMatrixOpen && (
                   <CandidateComparisonMatrix
-                    candidates={result.candidates.map(c => ({
+                    candidates={displayedCandidates.map(c => ({
                       candidate: c,
                       cvText: rawCvById[c.id] || '',
                     }))}
@@ -478,11 +698,19 @@ export function HrRanker({ config }: HrRankerProps) {
                   <Download className='h-3 w-3' />
                   {t('export.csv')}
                 </button>
+                <button
+                  className='status-button touch-target text-xs'
+                  type='button'
+                  onClick={() => window.print()}
+                >
+                  <Printer className='h-3 w-3' />
+                  {t('export.print')}
+                </button>
               </div>
             </div>
 
             <div className='space-y-2'>
-              {result.candidates.map(candidate => (
+              {displayedCandidates.map(candidate => (
                 <HrCandidateCard
                   key={candidate.id}
                   candidate={candidate}
@@ -566,12 +794,21 @@ function HrCandidateCard({
         </div>
       </div>
 
-      <div className='mt-2 flex flex-wrap gap-2'>
+      <div className='mt-2 flex flex-wrap gap-2 no-print'>
         <button
+          type='button'
           className='status-button touch-target'
           onClick={() => setIsExpanded(!isExpanded)}
+          aria-expanded={isExpanded}
         >
-          {isExpanded ? t('provider.status.clear') : t('provider.status.edit')}
+          {isExpanded ? (
+            <ChevronUp className='h-4 w-4' />
+          ) : (
+            <ChevronDown className='h-4 w-4' />
+          )}
+          {isExpanded
+            ? t('hr.candidate.hideDetails')
+            : t('hr.candidate.showDetails')}
         </button>
         <div className='h-8 w-px bg-slate-200' />
         <DecisionToggles

@@ -1,8 +1,4 @@
-import {
-  AiConfig,
-  AiProviderId,
-  ProviderErrorKind,
-} from '@/common/aiTypes';
+import { AiConfig, AiProviderId, ProviderErrorKind } from '@/common/aiTypes';
 import { getProviderAdapter } from '@/provider';
 
 export type ProviderFallbackNotice = {

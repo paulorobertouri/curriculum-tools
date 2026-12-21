@@ -1,9 +1,9 @@
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { RankedCandidate } from '@/common/aiTypes';
-import { buildHrCandidateQualitySummary } from '@/common/reviewQuality';
 import { useI18n } from '@/common/i18n';
+import { buildHrCandidateQualitySummary } from '@/common/reviewQuality';
 
 export type ComparedCandidate = {
   candidate: RankedCandidate;
@@ -19,7 +19,16 @@ export function CandidateComparisonMatrix({
 }) {
   const { t } = useI18n();
 
-  // 1. Process candidate evaluation summaries
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   const processed = useMemo(() => {
     return candidates.map(c => {
       const claims = [
@@ -29,7 +38,6 @@ export function CandidateComparisonMatrix({
       ];
       const quality = buildHrCandidateQualitySummary(c.cvText, claims);
 
-      // Derive dimensions for SVG radar chart plotting (each scaled to 0-10)
       const fit = c.candidate.score;
       const completeness = Math.min(
         10,
@@ -51,7 +59,6 @@ export function CandidateComparisonMatrix({
     });
   }, [candidates]);
 
-  // Colors for candidates
   const colors = [
     {
       text: 'text-cyan-600',
@@ -73,11 +80,10 @@ export function CandidateComparisonMatrix({
     },
   ];
 
-  // SVG Radar grid dimensions
-  const center = 100;
-  const radius = 70;
+  const cx = 140;
+  const cy = 110;
+  const radius = 66;
 
-  // Convert dimension score to SVG absolute coordinates
   const getCoordinates = (scores: {
     fit: number;
     completeness: number;
@@ -86,114 +92,118 @@ export function CandidateComparisonMatrix({
   }) => {
     const scale = (score: number) => (score / 10) * radius;
     return [
-      { x: center, y: center - scale(scores.fit) }, // 0 deg - Up
-      { x: center + scale(scores.completeness), y: center }, // 90 deg - Right
-      { x: center, y: center + scale(scores.safety) }, // 180 deg - Down
-      { x: center - scale(scores.interview), y: center }, // 270 deg - Left
+      { x: cx, y: cy - scale(scores.fit) },
+      { x: cx + scale(scores.completeness), y: cy },
+      { x: cx, y: cy + scale(scores.safety) },
+      { x: cx - scale(scores.interview), y: cy },
     ];
   };
 
   return (
-    <div className='fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-xs'>
-      <div className='w-full max-w-5xl rounded-3xl border border-slate-200 bg-white p-3 shadow-2xl space-y-2 max-h-[90vh] overflow-y-auto animate-fade-in relative'>
-        {/* Header Close Panel */}
+    <div
+      className='fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-xs'
+      role='dialog'
+      aria-modal='true'
+      aria-label={t('hr.matrix.title')}
+    >
+      <div className='relative max-h-[90vh] w-full max-w-5xl space-y-3 overflow-y-auto rounded-3xl border border-slate-200 bg-white p-4 shadow-2xl animate-fade-in'>
         <div className='flex items-center justify-between border-b border-slate-100 pb-2'>
           <div>
             <span className='eyebrow'>{t('hr.matrix.eyebrow')}</span>
-            <h3 className='text-xl font-bold text-slate-950 flex items-center gap-2'>
+            <h3 className='mt-1 flex items-center gap-2 text-xl font-bold text-slate-950'>
               {t('hr.matrix.title')}
             </h3>
           </div>
           <button
             type='button'
+            aria-label='Close'
             onClick={onClose}
-            className='p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 hover:text-slate-950 transition-colors touch-target'
+            className='rounded-xl p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-950 touch-target'
           >
             <X className='h-5 w-5' />
           </button>
         </div>
 
-        <div className='grid gap-6 lg:grid-cols-3'>
-          {/* SVG Comparative Radar Graphic */}
-          <div className='rounded-2xl border border-slate-200 p-5 space-y-4 flex flex-col justify-between items-center bg-slate-50/30'>
-            <span className='block text-xs font-bold text-slate-700 uppercase tracking-wider text-center'>
+        <div className='grid gap-4 lg:grid-cols-3'>
+          <div className='flex flex-col items-center justify-between space-y-3 rounded-2xl border border-slate-200 bg-slate-50/30 p-4'>
+            <span className='block text-center text-xs font-bold uppercase tracking-wider text-slate-700'>
               {t('hr.matrix.overlaps')}
             </span>
 
-            {/* Pure SVG Radar Chart */}
-            <svg viewBox='0 0 200 200' className='h-[160px] w-[160px]'>
-              {/* Concentric grid lines */}
+            <svg
+              viewBox='0 0 280 220'
+              className='h-auto w-full max-w-[260px]'
+              role='img'
+              aria-label='Candidate comparison radar chart'
+            >
               {[0.25, 0.5, 0.75, 1].map((r, i) => (
                 <polygon
                   key={i}
-                  points={`${center},${center - radius * r} ${center + radius * r},${center} ${center},${center + radius * r} ${center - radius * r},${center}`}
+                  points={`${cx},${cy - radius * r} ${cx + radius * r},${cy} ${cx},${cy + radius * r} ${cx - radius * r},${cy}`}
                   fill='none'
-                  stroke='#e2e8f0'
+                  stroke='#cbd5e1'
                   strokeWidth='0.8'
                 />
               ))}
 
-              {/* Axis lines */}
               <line
-                x1={center}
-                y1={center - radius}
-                x2={center}
-                y2={center + radius}
+                x1={cx}
+                y1={cy - radius}
+                x2={cx}
+                y2={cy + radius}
                 stroke='#cbd5e1'
                 strokeWidth='0.8'
               />
               <line
-                x1={center - radius}
-                y1={center}
-                x2={center + radius}
-                y2={center}
+                x1={cx - radius}
+                y1={cy}
+                x2={cx + radius}
+                y2={cy}
                 stroke='#cbd5e1'
                 strokeWidth='0.8'
               />
 
-              {/* Dimension Labels */}
               <text
-                x={center}
-                y={center - radius - 4}
+                x={cx}
+                y={cy - radius - 10}
                 textAnchor='middle'
-                fontSize='8'
+                fontSize='9'
                 fontWeight='bold'
                 fill='#475569'
               >
                 {t('scorecard.fit').toUpperCase()}
               </text>
               <text
-                x={center + radius + 4}
-                y={center + 3}
+                x={cx + radius + 8}
+                y={cy + 3}
                 textAnchor='start'
-                fontSize='8'
+                fontSize='9'
                 fontWeight='bold'
                 fill='#475569'
               >
-                {t('scorecard.completeness').toUpperCase().slice(0, 5)}
+                {t('scorecard.completeness').toUpperCase()}
               </text>
               <text
-                x={center}
-                y={center + radius + 10}
+                x={cx}
+                y={cy + radius + 16}
                 textAnchor='middle'
-                fontSize='8'
+                fontSize='9'
                 fontWeight='bold'
                 fill='#475569'
               >
-                {t('scorecard.risk').toUpperCase().slice(0, 4)}
+                {t('scorecard.risk').toUpperCase()}
               </text>
               <text
-                x={center - radius - 4}
-                y={center + 3}
+                x={cx - radius - 8}
+                y={cy + 3}
                 textAnchor='end'
-                fontSize='8'
+                fontSize='9'
                 fontWeight='bold'
                 fill='#475569'
               >
-                {t('scorecard.interviewReadiness').toUpperCase().slice(0, 4)}
+                {t('scorecard.interviewReadiness').toUpperCase()}
               </text>
 
-              {/* Plotted Candidate Polygons */}
               {processed.map((c, index) => {
                 const color = colors[index % colors.length];
                 const coords = getCoordinates(c.dimensions);
@@ -211,7 +221,6 @@ export function CandidateComparisonMatrix({
               })}
             </svg>
 
-            {/* Radar Legend */}
             <div className='flex flex-wrap justify-center gap-3 text-xs font-bold'>
               {processed.map((c, index) => {
                 const color = colors[index % colors.length];
@@ -222,7 +231,7 @@ export function CandidateComparisonMatrix({
                     className='flex items-center gap-1.5'
                   >
                     <span className={`h-2.5 w-2.5 rounded-full ${color.bg}`} />
-                    <span className='text-slate-800 truncate max-w-[80px]'>
+                    <span className='max-w-[110px] truncate text-slate-800'>
                       {name}
                     </span>
                   </div>
@@ -231,10 +240,9 @@ export function CandidateComparisonMatrix({
             </div>
           </div>
 
-          {/* Core comparative detail tables */}
-          <div className='lg:col-span-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white'>
+          <div className='overflow-x-auto rounded-2xl border border-slate-200 bg-white lg:col-span-2'>
             <table className='w-full border-collapse text-left text-xs'>
-              <thead className='bg-slate-50 border-b border-slate-200 font-bold uppercase tracking-wider text-slate-500'>
+              <thead className='border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-500'>
                 <tr>
                   <th className='px-4 py-3'>{t('hr.matrix.metrics')}</th>
                   {processed.map((c, index) => {
@@ -305,58 +313,53 @@ export function CandidateComparisonMatrix({
           </div>
         </div>
 
-        {/* Detailed CV content insights comparisons */}
-        <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3 pt-2 border-t border-slate-100'>
+        <div className='grid gap-3 border-t border-slate-100 pt-2 sm:grid-cols-2 lg:grid-cols-3'>
           {processed.map((c, index) => {
             const color = colors[index % colors.length];
             const name = c.candidate.detectedName ?? c.candidate.filename;
             return (
               <div
                 key={c.candidate.id}
-                className='rounded-2xl border border-slate-200 p-3 space-y-2'
+                className='space-y-2 rounded-2xl border border-slate-200 p-3'
               >
-                {/* Header card badge */}
                 <div className='flex items-center gap-2'>
                   <span className={`h-3 w-3 rounded-full ${color.bg}`} />
-                  <span className='text-sm font-bold text-slate-950 truncate'>
+                  <span className='truncate text-sm font-bold text-slate-950'>
                     {name}
                   </span>
                 </div>
 
-                {/* Key Strengths list */}
                 <div className='space-y-1.5'>
-                  <span className='text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1'>
+                  <span className='flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500'>
                     <CheckCircle2 className='h-3.5 w-3.5 text-emerald-600' />
                     {t('candidate.list.strengths')}
                   </span>
-                  <ul className='space-y-1 text-xs text-slate-600 font-medium pl-4 list-disc'>
+                  <ul className='list-disc space-y-1 pl-4 text-xs font-medium text-slate-600'>
                     {c.candidate.strengths.slice(0, 3).map((item, i) => (
-                      <li key={i} className='truncate max-w-[240px]'>
+                      <li key={i} className='break-words leading-5'>
                         {item}
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                {/* Major Gaps list */}
                 <div className='space-y-1.5'>
-                  <span className='text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1'>
+                  <span className='flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500'>
                     <AlertTriangle className='h-3.5 w-3.5 text-amber-600' />
                     {t('candidate.list.concerns')}
                   </span>
-                  <ul className='space-y-1 text-xs text-slate-600 font-medium pl-4 list-disc'>
+                  <ul className='list-disc space-y-1 pl-4 text-xs font-medium text-slate-600'>
                     {c.candidate.concerns.slice(0, 3).map((item, i) => (
-                      <li key={i} className='truncate max-w-[240px]'>
+                      <li key={i} className='break-words leading-5'>
                         {item}
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                {/* Coverage claims warnings */}
                 {c.quality.unsupportedClaims.length > 0 && (
-                  <div className='rounded-xl border border-rose-100 bg-rose-50/50 p-2.5 text-[10px] font-medium text-rose-800 leading-normal flex items-start gap-1.5'>
-                    <AlertTriangle className='h-4 w-4 text-rose-600 flex-shrink-0 mt-0.5' />
+                  <div className='flex items-start gap-1.5 rounded-xl border border-rose-100 bg-rose-50/50 p-2.5 text-[10px] font-medium leading-normal text-rose-800'>
+                    <AlertTriangle className='mt-0.5 h-4 w-4 flex-shrink-0 text-rose-600' />
                     <div>
                       <p className='font-bold text-rose-950'>
                         {t('hr.matrix.unsupportedTitle')}

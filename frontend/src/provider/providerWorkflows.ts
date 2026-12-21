@@ -23,20 +23,35 @@ type ExecutePrompt = (
 
 export const createStandardWorkflows = (
   executePrompt: ExecutePrompt,
-): Pick<AiProviderAdapter, 'reviewCandidateCv' | 'rankHrCvs'> => ({
+): Pick<
+  AiProviderAdapter,
+  'reviewCandidateCv' | 'generateCandidateToolkit' | 'rankHrCvs'
+> => ({
   async reviewCandidateCv(config, input, signal) {
-    const reviewText = await executePrompt(
-      config,
-      buildCandidatePrompt(input),
-      'candidateReview',
-      signal,
-    );
-    const toolkitText = await executePrompt(
-      config,
-      buildCandidateToolkitPrompt(input),
-      'candidateToolkit',
-      signal,
-    );
+    if (input.includeToolkit === false) {
+      const reviewText = await executePrompt(
+        config,
+        buildCandidatePrompt(input),
+        'candidateReview',
+        signal,
+      );
+      return parseJsonResult(reviewText, normalizeCandidateReview);
+    }
+
+    const [reviewText, toolkitText] = await Promise.all([
+      executePrompt(
+        config,
+        buildCandidatePrompt(input),
+        'candidateReview',
+        signal,
+      ),
+      executePrompt(
+        config,
+        buildCandidateToolkitPrompt(input),
+        'candidateToolkit',
+        signal,
+      ),
+    ]);
 
     const review = parseJsonResult(reviewText, normalizeCandidateReview);
     const toolkit = parseJsonResult(
@@ -48,6 +63,16 @@ export const createStandardWorkflows = (
       ...review,
       ...toolkit,
     };
+  },
+
+  async generateCandidateToolkit(config, input, signal) {
+    const toolkitText = await executePrompt(
+      config,
+      buildCandidateToolkitPrompt(input),
+      'candidateToolkit',
+      signal,
+    );
+    return parseJsonResult(toolkitText, normalizeCandidateCareerToolkit);
   },
 
   async rankHrCvs(config, input, signal) {

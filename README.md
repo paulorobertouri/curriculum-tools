@@ -1,58 +1,87 @@
 # Curriculum Tools
 
-Browser-first AI tools designed for candidates and HR teams to review and rank CVs. This application runs entirely in the browser, connecting directly to AI providers without a backend proxy.
+Browser-first AI workspace for candidates and HR teams to review CVs, prepare for interviews, and rank candidate shortlists. The application runs entirely in the browser with no backend server, sending CV content directly to your chosen AI provider only when you click **Process**.
+
+| Area                       | What it does                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Candidate CV Reviewer      | Upload `.txt`, `.pdf`, or `.docx` (drag-and-drop, up to 10 MB) or paste CV text; instant Zero-AI ATS Readiness Check, Custom Weighted Scoring Rubric, interactive outbound Prompt Preview, token/cost estimator, multi-dimensional Scorecard, keyword Skill Gap analysis, local Review History, and rerun diffs.                                                                                                                      |
+| Career Toolkit             | Interactive Resume Bullet Enhancer playground, Mock Interview Q&A Simulator, rewritten CV, and tailored cover letter, generated in parallel or on demand.                                                                                                                                                                                                                                                                             |
+| HR CV Ranking              | Multi-CV drag-and-drop upload with bounded concurrency (3 in flight), Custom Weighted Scoring Rubric, Blind Screening Mode (anonymizes names/demographics until revealed), Ranking Metrics dashboard, Interview Funnel, Score Histogram, Side-by-Side Comparison Matrix, and decision notes (`Shortlist` / `Hold` / `Reject`).                                                                                                        |
+| Quality Evaluation Harness | Deterministic benchmark fixtures to detect score drift, evidence-coverage regressions, and HR rank swaps across prompt or model updates.                                                                                                                                                                                                                                                                                              |
+| Demo Mode & Themes         | Offline sample workspace for both Candidate Review and HR Ranking with no API key required, plus Light/Dark theme switcher and print-friendly PDF layout (`@media print`).                                                                                                                                                                                                                                                            |
+| AI Providers               | Defaults to the latest cost-efficient models: OpenAI (`gpt-6-luna`), Google Gemini (`gemini-3.5-flash-lite`), Anthropic Claude (`claude-haiku-5-5`), Amazon Bedrock (`us.amazon.nova-micro-v1:0`), DeepSeek (`deepseek-flash`), and OpenAI-compatible/local endpoints (`qwen3:8b`, Ollama, LM Studio, OpenRouter), with flagship upgrades (`gpt-6.3-astra`, `gemini-3.8-flash`, `claude-opus-5-5`, `deepseek-v4-pro`) one click away. |
+| Privacy & Exports          | Memory-only API keys by default (opt-in `sessionStorage` / `localStorage`), opt-in CV draft persistence, default PII redaction with Prompt Preview, prompt-injection delimiters, one-click `Clear all local data`, and JSON / Markdown / TXT / Print-PDF / formula-safe CSV exports.                                                                                                                                                  |
+
+See [docs/features.md](docs/features.md) for the visual feature guide with E2E-generated screenshots, [docs/architecture.md](docs/architecture.md) for the system design, [docs/providers.md](docs/providers.md) for provider and model details, and [docs/quality.md](docs/quality.md) for quality gates and CI.
 
 ## Architecture
 
-- **Domain**: CV processing, scoring rules, and ranking logic.
-- **Application Gateways**: Manages provider setup, HR decisions, and quality harness runs.
-- **Infrastructure**: Local storage for settings and direct provider API adapters (Gemini, OpenAI, DeepSeek).
-- **Presentation**: React components for CV upload, review results, and HR dashboards.
+```mermaid
+flowchart LR
+  User[Browser User] --> App["React 19 + Vite 8 SPA<br/>(Candidate, HR, Quality)"]
+  App --> Parse["Local PDF/DOCX Parsing<br/>(pdfjs-dist, mammoth)"]
+  App --> Storage["Memory default;<br/>opt-in Session/Local storage"]
+  App -->|Redacted + structured JSON| Providers["OpenAI | Gemini | Claude |<br/>Bedrock | DeepSeek | Local"]
+```
 
-## Features
-
-- **Candidate CV Reviewer**: Role-specific scoring and recommendations.
-- **HR CV Ranking**: Batch upload and comparison of multiple candidates.
-- **Quality Evaluation Harness**: Track score drift and ranking stability across model/prompt changes.
-- **Multi-provider Support**: Gemini, OpenAI, and DeepSeek integration.
-- **Privacy Focused**: API keys and CV content stay in the browser/localStorage.
-
-## Structure
+## Layout
 
 ```text
 frontend/
-├── app/
-├── common/
-├── features/
-│   └── reviewer/
-├── hr/
-├── provider/
-└── quality/
+  src/
+    app/                App shell, tabs, Demo Mode, undo-clear flow
+    common/             Domain scoring, redaction, extraction, exports, storage, i18n, UI primitives
+    features/reviewer/  Candidate CV Reviewer, Scorecard, Skill Gap, Playground, Interview Simulator
+    hr/                 HR CV Ranker, Comparison Matrix, Funnel, Histogram, decision gateway
+    prompts/            Versioned, locale-aware, prompt-injection-hardened prompt templates
+    provider/           Provider registry, setup/status UI, shared JSON schemas, 6 adapters
+    quality/            Quality Evaluation Harness
+  tests/                Vitest unit & component tests (35 suites)
+tests/e2e/              Playwright suites (offline/mocked + live Gemini)
+docs/                   Architecture, provider reference, quality gates, features + screenshots
+scripts/                Build, test, lint, format, E2E, contract check, and Pages publish scripts
 ```
 
-The candidate-review workflow now lives in `frontend/src/features/reviewer`.
+## Prerequisites
 
-## Setup
+- **Node.js** 22 to 24 (tested on Node 24)
+- **pnpm** 10 or 11 (`corepack enable`; pinned to `pnpm@11.9.0`)
 
-```bash
-make install
-```
-
-## Build
+## Quick Start
 
 ```bash
-make build
-```
-
-## Run
-
-```bash
+make install-dev
 make run
 ```
 
-## Testing
+Open [http://localhost:5173](http://localhost:5173). Click **Try Demo Mode** to explore immediately without an API key, or connect any supported provider.
 
-- **Unit/Component**: `make test-unit`
-- **Coverage**: `make test` (Enforces 82% threshold)
-- **E2E**: `make test-e2e`
-- **Linting**: `make lint`
+## Build & Publish
+
+```bash
+make build          # TypeScript check + production bundle in wwwroot/
+make build-pages    # Build with --base=/curriculum-tools/ for GitHub Pages
+make publish        # Build and copy to ../paulorobertouri.github.io/curriculum-tools
+```
+
+## Quality Gates & Testing
+
+```bash
+make format         # Prettier formatting
+make lint           # ESLint (TypeScript + React Hooks)
+make test-unit      # Vitest unit/component tests
+make test           # Vitest with coverage thresholds (80% stmts/lines, 79% fns, 70% branches)
+make test-e2e       # Playwright E2E (offline + mocked providers)
+pnpm run test:e2e:live   # Live Gemini E2E journey (requires GEMINI_API_KEY)
+pnpm run test:e2e:docs   # Full E2E + refresh docs/screenshots/
+```
+
+See [docs/quality.md](docs/quality.md) for coverage metrics, CI workflows, and live E2E configuration.
+
+## Security & Privacy Notes
+
+- **No backend server:** CV files are parsed in the browser using `pdfjs-dist` and `mammoth`.
+- **Memory-only API keys by default:** Keys are never written to `localStorage` or `sessionStorage` unless explicitly chosen in setup.
+- **PII redaction on by default:** Email addresses, URLs, phone numbers, and labeled personal identifiers (name, address, CPF, CNPJ, SSN) are redacted before outbound provider requests.
+- **Header-based credentials:** Provider keys are sent only in request headers (never URL query strings).
+- **Spreadsheet-safe CSV:** Exported CSV fields neutralize leading formula characters (`=`, `+`, `-`, `@`).

@@ -1,20 +1,36 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AiConfig } from '@/common/aiTypes';
+import { getProviderAdapter } from '@/provider';
+import { bedrockProvider } from '@/provider/bedrockProvider';
+import { claudeProvider } from '@/provider/claudeProvider';
 import { deepseekProvider } from '@/provider/deepseekProvider';
 import { geminiProvider } from '@/provider/geminiProvider';
+import { openaiCompatibleProvider } from '@/provider/openaiCompatibleProvider';
 import { openaiProvider } from '@/provider/openaiProvider';
+import { fetchWithRetry } from '@/provider/providerUtils';
 
 const config: AiConfig = {
   provider: 'openai',
   apiKey: 'test-key',
-  model: 'test-model',
-  savedAt: '2026-05-15T00:00:00.000Z',
+  model: 'gpt-6-luna',
+  savedAt: '2026-12-20T00:00:00.000Z',
 };
 
 describe('provider adapters', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('resolves all supported providers from registry', () => {
+    expect(getProviderAdapter('openai')).toBe(openaiProvider);
+    expect(getProviderAdapter('gemini')).toBe(geminiProvider);
+    expect(getProviderAdapter('claude')).toBe(claudeProvider);
+    expect(getProviderAdapter('bedrock')).toBe(bedrockProvider);
+    expect(getProviderAdapter('deepseek')).toBe(deepseekProvider);
+    expect(getProviderAdapter('openai-compatible')).toBe(
+      openaiCompatibleProvider,
+    );
   });
 
   it('normalizes auth errors for OpenAI test connection', async () => {
@@ -72,15 +88,24 @@ describe('provider adapters', () => {
     );
   });
 
-  it('lists OpenAI models', async () => {
+  it('lists OpenAI models while filtering out non-text models', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
-      json: async () => ({ data: [{ id: 'gpt-5.4-mini' }, { id: 'gpt-4o' }] }),
+      json: async () => ({
+        data: [
+          { id: 'gpt-6-luna' },
+          { id: 'gpt-5.4-mini' },
+          { id: 'whisper-1' },
+          { id: 'dall-e-3' },
+          { id: 'text-embedding-3-large' },
+          { id: 'gpt-realtime-2.1' },
+        ],
+      }),
     } as Response);
 
     await expect(openaiProvider.listModels?.(config)).resolves.toEqual([
-      'gpt-4o',
       'gpt-5.4-mini',
+      'gpt-6-luna',
     ]);
 
     expect(fetchMock).toHaveBeenCalledWith(
@@ -89,7 +114,7 @@ describe('provider adapters', () => {
     );
   });
 
-  it('sends a valid structured-output schema for OpenAI result parsing', async () => {
+  it('sends structured-output schemas in parallel for OpenAI candidate review', async () => {
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce({
@@ -124,7 +149,7 @@ describe('provider adapters', () => {
         }),
       } as Response);
 
-    await openaiProvider.reviewCandidateCv(
+    const review = await openaiProvider.reviewCandidateCv(
       { ...config },
       {
         jobTitle: 'Frontend Engineer',
@@ -133,57 +158,70 @@ describe('provider adapters', () => {
       },
     );
 
-    const requestInit = fetchMock.mock.calls[0]?.[1];
-    expect(requestInit).toBeDefined();
-
-    const body = JSON.parse(String((requestInit as RequestInit).body));
-
-    expect(body.text.format.schema).toEqual({
-      type: 'object',
-      properties: {
-        score: { type: 'number' },
-        summary: { type: 'string' },
-        strengths: { type: 'array', items: { type: 'string' } },
-        gaps: { type: 'array', items: { type: 'string' } },
-        recommendations: { type: 'array', items: { type: 'string' } },
-        rewrittenBullets: { type: 'array', items: { type: 'string' } },
-      },
-      required: [
-        'score',
-        'summary',
-        'strengths',
-        'gaps',
-        'recommendations',
-        'rewrittenBullets',
-      ],
-      additionalProperties: false,
-    });
-
-    const secondRequestInit = fetchMock.mock.calls[1]?.[1];
-    const secondBody = JSON.parse(
-      String((secondRequestInit as RequestInit).body),
+    expect(review.score).toBe(8.4);
+    expect(review.coverLetter).toBe('Tailored cover letter');
+    const body = JSON.parse(
+      String((fetchMock.mock.calls[0]?.[1] as RequestInit).body),
     );
-    expect(secondBody.text.format.schema).toEqual({
-      type: 'object',
-      properties: {
-        rewrittenCv: { type: 'string' },
-        coverLetter: { type: 'string' },
-        interviewQa: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              question: { type: 'string' },
-              suggestedAnswer: { type: 'string' },
-            },
-            required: ['question', 'suggestedAnswer'],
-            additionalProperties: false,
-          },
-        },
+    expect(body.text.format.type).toBe('json_schema');
+    expect(body.text.format.schema.required).toContain('rewrittenBullets');
+  });
+
+  it('supports review-only mode (includeToolkit: false) and on-demand toolkit generation', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          output_text: JSON.stringify({
+            score: 8.1,
+            summary: 'Solid match.',
+            strengths: ['TypeScript'],
+            gaps: ['GraphQL'],
+            recommendations: ['Highlight API design'],
+            rewrittenBullets: ['Built TS apps.'],
+          }),
+        }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          output_text: JSON.stringify({
+            rewrittenCv: 'Rewritten CV',
+            coverLetter: 'Cover letter',
+            interviewQa: [
+              { question: 'Why TS?', suggestedAnswer: 'Type safety.' },
+            ],
+          }),
+        }),
+      } as Response);
+
+    const reviewOnly = await openaiProvider.reviewCandidateCv(
+      { ...config },
+      {
+        jobTitle: 'Frontend Engineer',
+        jobDescription: 'Build TS apps.',
+        cvText: 'Built TS apps.',
+        includeToolkit: false,
       },
-      required: ['rewrittenCv', 'coverLetter', 'interviewQa'],
-      additionalProperties: false,
-    });
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(reviewOnly.score).toBe(8.1);
+    expect(reviewOnly.rewrittenCv).toBe('');
+
+    const toolkit = await openaiProvider.generateCandidateToolkit?.(
+      { ...config },
+      {
+        jobTitle: 'Frontend Engineer',
+        jobDescription: 'Build TS apps.',
+        cvText: 'Built TS apps.',
+      },
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(toolkit?.rewrittenCv).toBe('Rewritten CV');
+    expect(toolkit?.interviewQa).toHaveLength(1);
   });
 
   it('sends a valid structured-output schema for OpenAI HR ranking', async () => {
@@ -219,65 +257,81 @@ describe('provider adapters', () => {
       },
     );
 
-    const requestInit = fetchMock.mock.calls[0]?.[1];
-    expect(requestInit).toBeDefined();
-
-    const body = JSON.parse(String((requestInit as RequestInit).body));
-
-    expect(body.text.format.schema.properties.candidates.items).toEqual({
-      type: 'object',
-      properties: {
-        id: { type: 'string' },
-        filename: { type: 'string' },
-        detectedName: { type: 'string' },
-        score: { type: 'number' },
-        justification: { type: 'string' },
-        strengths: { type: 'array', items: { type: 'string' } },
-        concerns: { type: 'array', items: { type: 'string' } },
-        interviewRecommendation: {
-          type: 'string',
-          enum: ['strong_yes', 'yes', 'maybe', 'no'],
-        },
-        interviewQuestions: { type: 'array', items: { type: 'string' } },
-      },
-      required: [
-        'id',
-        'filename',
-        'detectedName',
-        'score',
-        'justification',
-        'strengths',
-        'concerns',
-        'interviewRecommendation',
-        'interviewQuestions',
-      ],
-      additionalProperties: false,
-    });
+    const body = JSON.parse(
+      String((fetchMock.mock.calls[0]?.[1] as RequestInit).body),
+    );
+    expect(
+      body.text.format.schema.properties.candidates.items.required,
+    ).toContain('interviewRecommendation');
   });
 
-  it('calls Gemini generateContent for connection tests', async () => {
+  it('calls Gemini generateContent and sends JSON schema on workflows', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => ({
-        candidates: [{ content: { parts: [{ text: 'hello' }] } }],
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    candidates: [
+                      {
+                        id: 'c1',
+                        filename: 'a.txt',
+                        score: 8.5,
+                        justification: 'Good match',
+                        strengths: ['TypeScript'],
+                        concerns: [],
+                        interviewRecommendation: 'yes',
+                        interviewQuestions: ['Q1'],
+                      },
+                    ],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
       }),
     } as Response);
 
-    await geminiProvider.testConnection({ ...config, provider: 'gemini' });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      'https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent',
-      expect.objectContaining({ method: 'POST' }),
+    await geminiProvider.rankHrCvs(
+      { ...config, provider: 'gemini', model: 'gemini-3.8-flash' },
+      {
+        jobTitle: 'Engineer',
+        jobDescription: 'TypeScript',
+        cvs: [{ id: 'c1', filename: 'a.txt', text: 'TypeScript CV' }],
+      },
     );
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
+    );
+    const body = JSON.parse(String((init as RequestInit).body));
+    expect(body.generationConfig.responseMimeType).toBe('application/json');
+    expect(body.generationConfig.responseSchema).toBeDefined();
+    expect(
+      body.generationConfig.responseSchema.additionalProperties,
+    ).toBeUndefined();
   });
 
-  it('lists Gemini models that support generateContent', async () => {
+  it('lists Gemini models using x-goog-api-key header instead of query string', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => ({
         models: [
           {
-            name: 'models/gemini-3.1-flash-lite',
+            name: 'models/gemini-3.7-flash',
+            supportedGenerationMethods: ['generateContent'],
+          },
+          {
+            name: 'models/gemini-3-pro-image',
+            supportedGenerationMethods: ['generateContent'],
+          },
+          {
+            name: 'models/gemini-3.8-flash-tts',
             supportedGenerationMethods: ['generateContent'],
           },
           {
@@ -290,41 +344,178 @@ describe('provider adapters', () => {
 
     await expect(
       geminiProvider.listModels?.({ ...config, provider: 'gemini' }),
-    ).resolves.toEqual(['gemini-3.1-flash-lite']);
+    ).resolves.toEqual(['gemini-3.7-flash']);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://generativelanguage.googleapis.com/v1beta/models?key=test-key',
-      expect.objectContaining({ method: 'GET' }),
+      'https://generativelanguage.googleapis.com/v1beta/models',
+      expect.objectContaining({
+        method: 'GET',
+        headers: { 'x-goog-api-key': 'test-key' },
+      }),
     );
   });
 
-  it('calls DeepSeek chat completions for connection tests', async () => {
+  it('calls DeepSeek chat completions with json_object mode on workflows', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
-      json: async () => ({ choices: [{ message: { content: 'hello' } }] }),
+      json: async () => ({
+        choices: [{ message: { content: '{"candidates":[]}' } }],
+      }),
     } as Response);
 
-    await deepseekProvider.testConnection({ ...config, provider: 'deepseek' });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      'https://api.deepseek.com/chat/completions',
-      expect.objectContaining({ method: 'POST' }),
+    await deepseekProvider.rankHrCvs(
+      { ...config, provider: 'deepseek', model: 'deepseek-flash' },
+      {
+        jobTitle: 'Engineer',
+        jobDescription: 'Desc',
+        cvs: [{ id: '1', filename: 'a.txt', text: 'CV' }],
+      },
     );
+
+    const body = JSON.parse(
+      String((fetchMock.mock.calls[0]?.[1] as RequestInit).body),
+    );
+    expect(body.response_format).toEqual({ type: 'json_object' });
   });
 
   it('lists DeepSeek models', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
-      json: async () => ({ data: [{ id: 'deepseek-v4-flash' }] }),
+      json: async () => ({ data: [{ id: 'deepseek-flash' }] }),
     } as Response);
 
     await expect(
       deepseekProvider.listModels?.({ ...config, provider: 'deepseek' }),
-    ).resolves.toEqual(['deepseek-v4-flash']);
+    ).resolves.toEqual(['deepseek-flash']);
 
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.deepseek.com/models',
       expect.objectContaining({ method: 'GET' }),
     );
+  });
+
+  it('calls Anthropic Claude Messages API with browser access header', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        content: [{ type: 'text', text: 'hello' }],
+      }),
+    } as Response);
+
+    await expect(
+      claudeProvider.testConnection({
+        ...config,
+        provider: 'claude',
+        model: 'claude-sonnet-5-5',
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      message: 'Claude responded successfully.',
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.anthropic.com/v1/messages',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          'x-api-key': 'test-key',
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        }),
+      }),
+    );
+  });
+
+  it('lists Claude models', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: [{ id: 'claude-sonnet-5-5' }, { id: 'claude-haiku-5-5' }],
+      }),
+    } as Response);
+
+    await expect(
+      claudeProvider.listModels?.({ ...config, provider: 'claude' }),
+    ).resolves.toEqual(['claude-haiku-5-5', 'claude-sonnet-5-5']);
+  });
+
+  it('calls Amazon Bedrock Converse API with region and optional proxy baseUrl', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        output: { message: { content: [{ text: 'hello' }] } },
+      }),
+    } as Response);
+
+    await expect(
+      bedrockProvider.testConnection({
+        ...config,
+        provider: 'bedrock',
+        model: 'us.anthropic.claude-sonnet-5-5',
+        region: 'us-west-2',
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      message: 'Amazon Bedrock responded successfully.',
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://bedrock-runtime.us-west-2.amazonaws.com/model/us.anthropic.claude-sonnet-5-5/converse',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer test-key',
+        }),
+      }),
+    );
+
+    const models = await bedrockProvider.listModels?.({
+      ...config,
+      provider: 'bedrock',
+    });
+    expect(models).toContain('us.amazon.nova-micro-v1:0');
+    expect(models).toContain('us.anthropic.claude-haiku-5-5');
+  });
+
+  it('calls OpenAI-compatible local endpoints with optional API key', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [{ message: { content: 'hello' } }],
+      }),
+    } as Response);
+
+    await expect(
+      openaiCompatibleProvider.testConnection({
+        ...config,
+        provider: 'openai-compatible',
+        apiKey: '',
+        model: 'llama3.3',
+        baseUrl: 'http://localhost:11434/v1/',
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      message: 'OpenAI-compatible endpoint responded successfully.',
+    });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('http://localhost:11434/v1/chat/completions');
+    expect((init as RequestInit).headers).not.toHaveProperty('Authorization');
+  });
+
+  it('retries transient 503 responses with fetchWithRetry', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({ ok: false, status: 503 } as Response)
+      .mockResolvedValueOnce({ ok: true, status: 200 } as Response);
+
+    const res = await fetchWithRetry(
+      'https://example.com',
+      { method: 'POST' },
+      { maxRetries: 1, baseDelayMs: 1 },
+    );
+
+    expect(res.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

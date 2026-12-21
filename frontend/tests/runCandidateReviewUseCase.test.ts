@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { runCandidateReviewUseCase } from '@/features/reviewer/runCandidateReviewUseCase';
 import { AiConfig } from '@/common/aiTypes';
+import { runCandidateReviewUseCase } from '@/features/reviewer/runCandidateReviewUseCase';
 
 const reviewCandidateCvMock = vi.fn();
 
