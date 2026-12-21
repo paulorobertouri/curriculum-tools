@@ -5,6 +5,7 @@ import {
 } from '@/common/candidateDraftStorage';
 import { clearEvaluationRuns } from '@/common/evaluationHarnessStorage';
 import { clearHrDecisions } from '@/common/hrDecisionsStorage';
+import { clearReviewHistory } from '@/common/reviewHistoryStorage';
 
 export const clearAllLocalData = () => {
   clearAiConfig();
@@ -12,4 +13,5 @@ export const clearAllLocalData = () => {
   setCandidateDraftPersistence(false);
   clearHrDecisions();
   clearEvaluationRuns();
+  clearReviewHistory();
 };

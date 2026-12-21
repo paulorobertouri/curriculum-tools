@@ -2,6 +2,7 @@ import { KeyRound, Loader2, Play, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { LanguageSelector } from '@/common/LanguageSelector';
+import { ThemeToggle } from '@/common/ThemeToggle';
 import { isValidHttpUrl } from '@/common/aiConfigStorage';
 import {
   AiConfig,
@@ -260,7 +261,10 @@ export function ProviderSetup({
               ) : (
                 <span />
               )}
-              <LanguageSelector compact />
+              <div className='flex items-center gap-2'>
+                <ThemeToggle />
+                <LanguageSelector compact />
+              </div>
             </div>
             <span className='inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-black uppercase tracking-[0.18em] text-cyan-800'>
               <ShieldCheck className='h-4 w-4' />

@@ -2,8 +2,11 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  Eye,
+  EyeOff,
   LayoutGrid,
   Loader2,
+  Printer,
   Sparkles,
   Trash2,
   Upload,
@@ -21,6 +24,7 @@ import {
 import { List } from '@/common/List';
 import { MetricBar } from '@/common/MetricBar';
 import { ResultPanel } from '@/common/ResultPanel';
+import { RubricEditor } from '@/common/RubricEditor';
 import { Score } from '@/common/Score';
 import { TextArea } from '@/common/TextArea';
 import { TextField } from '@/common/TextField';
@@ -30,6 +34,7 @@ import {
   HrRankingResult,
   RankedCandidate,
 } from '@/common/aiTypes';
+import { estimatePromptCost, formatEstimatedUsd } from '@/common/costEstimator';
 import { DEMO_HR_INPUT, DEMO_HR_RESULT } from '@/common/demoData';
 import {
   downloadHrCsvFile,
@@ -51,6 +56,10 @@ import {
   buildHrCandidateQualitySummary,
   buildHrRankDiffSummary,
 } from '@/common/reviewQuality';
+import {
+  DEFAULT_SCORING_RUBRIC,
+  ScoringRubricWeights,
+} from '@/common/scoringRubric';
 import { CandidateComparisonMatrix } from '@/hr/CandidateComparisonMatrix';
 import { HrFunnelChart } from '@/hr/HrFunnelChart';
 import { HrScoreHistogram } from '@/hr/HrScoreHistogram';
@@ -96,6 +105,14 @@ export function HrRanker({ config, isDemoMode = false }: HrRankerProps) {
   const [isFormCollapsed, setIsFormCollapsed] = useState(false);
   const [isMatrixOpen, setIsMatrixOpen] = useState(false);
   const [processingLabel, setProcessingLabel] = useState<string | null>(null);
+  const [rubric, setRubric] = useState<ScoringRubricWeights>({
+    ...DEFAULT_SCORING_RUBRIC,
+  });
+  const [blindMode, setBlindMode] = useState(false);
+  const [revealIdentities, setRevealIdentities] = useState(false);
+  const [realFilenamesById, setRealFilenamesById] = useState<
+    Record<string, string>
+  >({});
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -240,6 +257,13 @@ export function HrRanker({ config, isDemoMode = false }: HrRankerProps) {
           {},
         ),
       );
+      setRealFilenamesById(
+        validFiles.reduce(
+          (acc, file) => ({ ...acc, [file.id]: file.filename }),
+          {},
+        ),
+      );
+      setRevealIdentities(!blindMode);
       setPreviousResult(result);
       setResult(DEMO_HR_RESULT);
       setIsFormCollapsed(true);
@@ -264,6 +288,8 @@ export function HrRanker({ config, isDemoMode = false }: HrRankerProps) {
           text: f.text,
         })),
         outputLocale: locale,
+        rubric,
+        blindMode,
         onProgress: (index, total) => {
           setProcessingLabel(t('hr.batchProcessing', { index, total }));
         },
@@ -276,6 +302,13 @@ export function HrRanker({ config, isDemoMode = false }: HrRankerProps) {
           {},
         ),
       );
+      setRealFilenamesById(
+        validFiles.reduce(
+          (acc, file) => ({ ...acc, [file.id]: file.filename }),
+          {},
+        ),
+      );
+      setRevealIdentities(!blindMode);
 
       setPreviousResult(result);
       setResult(ranking);
@@ -303,6 +336,37 @@ export function HrRanker({ config, isDemoMode = false }: HrRankerProps) {
     if (!previousResult || !result) return null;
     return buildHrRankDiffSummary(previousResult, result);
   }, [previousResult, result]);
+
+  const batchCostLabel = useMemo(() => {
+    const ready = files.filter(file => file.status === 'ready' && file.text);
+    if (!config || ready.length === 0) return null;
+    return formatEstimatedUsd(
+      estimatePromptCost({
+        provider: config.provider,
+        model: config.model,
+        prompts: ready.map(
+          file => `${jobTitle}\n${jobDescription}\n${file.text}`,
+        ),
+      }),
+    );
+  }, [config, files, jobDescription, jobTitle]);
+
+  const displayedCandidates = useMemo(() => {
+    if (!result) return [];
+    return result.candidates.map((candidate, index) => {
+      if (blindMode && !revealIdentities) {
+        return {
+          ...candidate,
+          detectedName: `Candidate #${index + 1}`,
+          filename: `candidate-${index + 1}.txt`,
+        };
+      }
+      return {
+        ...candidate,
+        filename: realFilenamesById[candidate.id] ?? candidate.filename,
+      };
+    });
+  }, [blindMode, realFilenamesById, result, revealIdentities]);
 
   return (
     <div className='tool-stack'>
@@ -437,6 +501,23 @@ export function HrRanker({ config, isDemoMode = false }: HrRankerProps) {
                 </ul>
               </div>
             )}
+            <RubricEditor value={rubric} onChange={setRubric} />
+
+            <label className='flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700'>
+              <input
+                type='checkbox'
+                checked={blindMode}
+                onChange={event => setBlindMode(event.target.checked)}
+                className='mt-0.5 h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500'
+              />
+              <span>
+                <span className='block font-bold text-slate-900'>
+                  {t('hr.blindMode.label')}
+                </span>
+                {t('hr.blindMode.help')}
+              </span>
+            </label>
+
             {error && <p className='error-message'>{error}</p>}
 
             <div className='mt-2 flex flex-wrap gap-2'>
@@ -465,6 +546,9 @@ export function HrRanker({ config, isDemoMode = false }: HrRankerProps) {
             </div>
             <p className='text-xs leading-5 text-slate-500'>
               {t('hr.processHint')}
+              {batchCostLabel
+                ? ` ${t('candidate.estimatedCost', { cost: batchCostLabel })}`
+                : ''}
             </p>
           </form>
         )}
@@ -552,11 +636,34 @@ export function HrRanker({ config, isDemoMode = false }: HrRankerProps) {
               </div>
             </div>
 
-            <div className='flex items-center justify-between'>
-              <h3 className='text-lg font-black text-slate-950'>
-                {t('hr.rankList')}
-              </h3>
-              <div className='flex gap-2'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <div className='flex items-center gap-2'>
+                <h3 className='text-lg font-black text-slate-950'>
+                  {t('hr.rankList')}
+                </h3>
+                {blindMode ? (
+                  <span className='rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-800'>
+                    {t('hr.blindMode.badge')}
+                  </span>
+                ) : null}
+              </div>
+              <div className='flex flex-wrap gap-2 no-print'>
+                {blindMode ? (
+                  <button
+                    className='status-button touch-target text-xs'
+                    type='button'
+                    onClick={() => setRevealIdentities(prev => !prev)}
+                  >
+                    {revealIdentities ? (
+                      <EyeOff className='h-3.5 w-3.5' />
+                    ) : (
+                      <Eye className='h-3.5 w-3.5' />
+                    )}
+                    {revealIdentities
+                      ? t('hr.blindMode.hide')
+                      : t('hr.blindMode.reveal')}
+                  </button>
+                ) : null}
                 <button
                   className='status-button touch-target text-xs'
                   type='button'
@@ -568,7 +675,7 @@ export function HrRanker({ config, isDemoMode = false }: HrRankerProps) {
 
                 {isMatrixOpen && (
                   <CandidateComparisonMatrix
-                    candidates={result.candidates.map(c => ({
+                    candidates={displayedCandidates.map(c => ({
                       candidate: c,
                       cvText: rawCvById[c.id] || '',
                     }))}
@@ -591,11 +698,19 @@ export function HrRanker({ config, isDemoMode = false }: HrRankerProps) {
                   <Download className='h-3 w-3' />
                   {t('export.csv')}
                 </button>
+                <button
+                  className='status-button touch-target text-xs'
+                  type='button'
+                  onClick={() => window.print()}
+                >
+                  <Printer className='h-3 w-3' />
+                  {t('export.print')}
+                </button>
               </div>
             </div>
 
             <div className='space-y-2'>
-              {result.candidates.map(candidate => (
+              {displayedCandidates.map(candidate => (
                 <HrCandidateCard
                   key={candidate.id}
                   candidate={candidate}
@@ -679,12 +794,21 @@ function HrCandidateCard({
         </div>
       </div>
 
-      <div className='mt-2 flex flex-wrap gap-2'>
+      <div className='mt-2 flex flex-wrap gap-2 no-print'>
         <button
+          type='button'
           className='status-button touch-target'
           onClick={() => setIsExpanded(!isExpanded)}
+          aria-expanded={isExpanded}
         >
-          {isExpanded ? t('provider.status.clear') : t('provider.status.edit')}
+          {isExpanded ? (
+            <ChevronUp className='h-4 w-4' />
+          ) : (
+            <ChevronDown className='h-4 w-4' />
+          )}
+          {isExpanded
+            ? t('hr.candidate.hideDetails')
+            : t('hr.candidate.showDetails')}
         </button>
         <div className='h-8 w-px bg-slate-200' />
         <DecisionToggles

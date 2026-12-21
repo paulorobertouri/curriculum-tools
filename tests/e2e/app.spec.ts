@@ -64,13 +64,33 @@ test.describe('Curriculum Tools', () => {
 
     await page.getByRole('button', { name: 'Try Demo Mode' }).click();
     await expect(page.getByText('Demo mode active')).toBeVisible();
+    await expect(page.getByText(/Instant ATS Readiness Check/i)).toBeVisible();
     await saveDocShot(page, '03-demo-mode-workspace.png');
+
+    // Verify Prompt Preview modal
+    await page.getByRole('button', { name: 'Preview prompt' }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Outbound prompt preview' }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Process' }).click();
     await expect(page.getByText('8.7', { exact: true })).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Export Markdown' }),
     ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Print / Save PDF' }),
+    ).toBeVisible();
+
+    // Verify Dark Mode toggle and capture dark-mode screenshot
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await page.waitForTimeout(300);
+    await saveDocShot(page, '10-dark-mode-workspace.png');
+    await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    await page.waitForTimeout(300);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByText('8.7', { exact: true })).toBeVisible();
@@ -82,7 +102,12 @@ test.describe('Curriculum Tools', () => {
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole('tab', { name: /^HR$/ }).click();
+    await page.getByLabel(/Blind screening mode/i).check();
     await page.getByRole('button', { name: /^Process$/ }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Candidate #1' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Reveal identities' }).click();
     await expect(
       page.getByRole('heading', { name: 'Jordan Silva' }),
     ).toBeVisible();

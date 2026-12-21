@@ -1,3 +1,5 @@
+import type { ScoringRubricWeights } from '@/common/scoringRubric';
+
 export type AiProviderId =
   | 'openai'
   | 'gemini'
@@ -29,6 +31,8 @@ export type CandidateReviewInput = {
   jobDescription: string;
   cvText: string;
   outputLocale?: 'en-US' | 'pt-BR' | 'es-ES';
+  includeToolkit?: boolean;
+  rubric?: ScoringRubricWeights;
 };
 
 export type CandidateInterviewQuestion = {
@@ -65,6 +69,7 @@ export type HrRankingInput = {
   jobDescription: string;
   cvs: HrCvInput[];
   outputLocale?: 'en-US' | 'pt-BR' | 'es-ES';
+  rubric?: ScoringRubricWeights;
 };
 
 export type InterviewRecommendation = 'strong_yes' | 'yes' | 'maybe' | 'no';
@@ -111,6 +116,11 @@ export type AiProviderAdapter = {
     input: CandidateReviewInput,
     signal?: AbortSignal,
   ): Promise<CandidateReview>;
+  generateCandidateToolkit?(
+    config: AiConfig,
+    input: CandidateReviewInput,
+    signal?: AbortSignal,
+  ): Promise<CandidateCareerToolkit>;
   rankHrCvs(
     config: AiConfig,
     input: HrRankingInput,

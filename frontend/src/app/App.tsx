@@ -4,6 +4,7 @@ import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorBoundary } from '@/common/ErrorBoundary';
 import { GlobalErrorPage } from '@/common/GlobalErrorPage';
 import { LanguageSelector } from '@/common/LanguageSelector';
+import { ThemeToggle } from '@/common/ThemeToggle';
 import {
   clearAiConfig,
   readAiConfig,
@@ -293,7 +294,8 @@ export const App = () => {
                     </p>
                   </div>
                 </div>
-                <div className='flex flex-col items-start gap-2 sm:items-end'>
+                <div className='flex flex-wrap items-center gap-2 sm:justify-end'>
+                  <ThemeToggle />
                   <LanguageSelector compact />
                 </div>
               </div>
@@ -368,7 +370,7 @@ export const App = () => {
           ) : null}
 
           {config ? (
-            <section className='mt-2 rounded-3xl border border-amber-200/70 bg-amber-50/90 p-2 text-sm leading-6 text-amber-900 shadow-sm'>
+            <section className='mt-2 rounded-2xl border border-amber-200/70 bg-amber-50/90 px-3 py-2 text-xs leading-5 text-amber-900 shadow-sm no-print'>
               {t('app.privacy', {
                 storage: storageLabel,
                 provider: PROVIDER_LABELS[config.provider],
@@ -379,20 +381,27 @@ export const App = () => {
             </section>
           ) : null}
 
-          <section className='mt-2 rounded-3xl border border-slate-200 bg-white p-3 shadow-sm'>
-            <p className='text-xs font-bold uppercase tracking-wide text-slate-500'>
-              {t('app.toolIntro.title')}
-            </p>
-            <h2 className='mt-1 text-xl font-black text-slate-950'>
-              {activeToolGuide.title}
-            </h2>
-            <p className='mt-2 text-sm leading-6 text-slate-700'>
-              {activeToolGuide.description}
-            </p>
-            <p className='mt-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-700'>
-              {activeToolGuide.steps}
-            </p>
-          </section>
+          <details className='mt-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm no-print'>
+            <summary className='flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-slate-600'>
+              <span>
+                {t('app.toolIntro.title')}:{' '}
+                <strong className='text-slate-950'>
+                  {activeToolGuide.title}
+                </strong>
+              </span>
+              <span className='text-[11px] font-semibold text-cyan-700'>
+                {t('app.toolIntro.toggle')}
+              </span>
+            </summary>
+            <div className='mt-2 border-t border-slate-100 pt-2'>
+              <p className='text-sm leading-6 text-slate-700'>
+                {activeToolGuide.description}
+              </p>
+              <p className='mt-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-700'>
+                {activeToolGuide.steps}
+              </p>
+            </div>
+          </details>
 
           <div
             className='mt-2'

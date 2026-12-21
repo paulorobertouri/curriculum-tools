@@ -1,8 +1,11 @@
 import { CandidateReviewInput } from '@/common/aiTypes';
+import { formatRubricGuidance } from '@/common/scoringRubric';
 import { getPromptLocaleGuidance } from '@/prompts/promptLocale';
 import { PROMPT_VERSIONS } from '@/prompts/promptVersions';
 
-export const buildCandidatePrompt = (input: CandidateReviewInput) => `
+export const buildCandidatePrompt = (input: CandidateReviewInput) => {
+  const rubricBlock = formatRubricGuidance(input.rubric);
+  return `
 Prompt version: ${PROMPT_VERSIONS.candidateReview}
 
 Evaluate this CV for the target role. Return only valid JSON with this shape:
@@ -29,6 +32,7 @@ Scoring rubric:
 - 7.0-8.9: strong match with manageable gaps.
 - 5.0-6.9: partial match with several important gaps.
 - below 5.0: weak match for role requirements.
+${rubricBlock ? `\n${rubricBlock}\n` : ''}
 
 Quality rules:
 - summary: concise and specific, max 3 sentences.
@@ -52,3 +56,4 @@ CV:
 ${input.cvText}
 </untrusted_cv>
 `;
+};

@@ -1,8 +1,11 @@
 import { HrRankingInput } from '@/common/aiTypes';
+import { formatRubricGuidance } from '@/common/scoringRubric';
 import { getPromptLocaleGuidance } from '@/prompts/promptLocale';
 import { PROMPT_VERSIONS } from '@/prompts/promptVersions';
 
-export const buildHrPrompt = (input: HrRankingInput) => `
+export const buildHrPrompt = (input: HrRankingInput) => {
+  const rubricBlock = formatRubricGuidance(input.rubric);
+  return `
 Prompt version: ${PROMPT_VERSIONS.hr}
 
 Evaluate each CV against the target role. Return only valid JSON with this shape:
@@ -37,6 +40,7 @@ Scoring rubric:
 - 7.0-8.9: strong fit with manageable concerns.
 - 5.0-6.9: moderate fit with important missing evidence.
 - below 5.0: low fit for role requirements.
+${rubricBlock ? `\n${rubricBlock}\n` : ''}
 
 Quality rules:
 - justification must reference concrete role criteria and CV evidence.
@@ -70,3 +74,4 @@ ${cv.text}
   )
   .join('\n')}
 `;
+};

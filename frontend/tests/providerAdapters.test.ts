@@ -167,6 +167,63 @@ describe('provider adapters', () => {
     expect(body.text.format.schema.required).toContain('rewrittenBullets');
   });
 
+  it('supports review-only mode (includeToolkit: false) and on-demand toolkit generation', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          output_text: JSON.stringify({
+            score: 8.1,
+            summary: 'Solid match.',
+            strengths: ['TypeScript'],
+            gaps: ['GraphQL'],
+            recommendations: ['Highlight API design'],
+            rewrittenBullets: ['Built TS apps.'],
+          }),
+        }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          output_text: JSON.stringify({
+            rewrittenCv: 'Rewritten CV',
+            coverLetter: 'Cover letter',
+            interviewQa: [
+              { question: 'Why TS?', suggestedAnswer: 'Type safety.' },
+            ],
+          }),
+        }),
+      } as Response);
+
+    const reviewOnly = await openaiProvider.reviewCandidateCv(
+      { ...config },
+      {
+        jobTitle: 'Frontend Engineer',
+        jobDescription: 'Build TS apps.',
+        cvText: 'Built TS apps.',
+        includeToolkit: false,
+      },
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(reviewOnly.score).toBe(8.1);
+    expect(reviewOnly.rewrittenCv).toBe('');
+
+    const toolkit = await openaiProvider.generateCandidateToolkit?.(
+      { ...config },
+      {
+        jobTitle: 'Frontend Engineer',
+        jobDescription: 'Build TS apps.',
+        cvText: 'Built TS apps.',
+      },
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(toolkit?.rewrittenCv).toBe('Rewritten CV');
+    expect(toolkit?.interviewQa).toHaveLength(1);
+  });
+
   it('sends a valid structured-output schema for OpenAI HR ranking', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,

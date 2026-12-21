@@ -4,6 +4,8 @@ import {
   HrRankingResult,
   ProviderError,
 } from '@/common/aiTypes';
+import { prepareHrCvsForScreening } from '@/common/blindScreening';
+import { ScoringRubricWeights } from '@/common/scoringRubric';
 import { callProviderRanking } from '@/provider/providerFallback';
 import { isAbortError } from '@/provider/providerUtils';
 
@@ -31,6 +33,8 @@ export const runHrRankingUseCase = async ({
   jobDescription,
   cvs,
   outputLocale,
+  rubric,
+  blindMode = false,
   onProgress,
   signal,
   concurrency = DEFAULT_RANKING_CONCURRENCY,
@@ -40,22 +44,27 @@ export const runHrRankingUseCase = async ({
   jobDescription: string;
   cvs: HrCvInput[];
   outputLocale?: 'en-US' | 'pt-BR' | 'es-ES';
+  rubric?: ScoringRubricWeights;
+  blindMode?: boolean;
   onProgress?(index: number, total: number): void;
   signal?: AbortSignal;
   concurrency?: number;
 }): Promise<{
   ranking: HrRankingResult;
 }> => {
-  const rankedCandidates: HrRankingResult['candidates'] = new Array(cvs.length);
-  const workerCount = Math.max(1, Math.min(concurrency, cvs.length));
+  const preparedCvs = prepareHrCvsForScreening(cvs, blindMode);
+  const rankedCandidates: HrRankingResult['candidates'] = new Array(
+    preparedCvs.length,
+  );
+  const workerCount = Math.max(1, Math.min(concurrency, preparedCvs.length));
   let nextIndex = 0;
   let startedCount = 0;
   let fatalError: unknown = null;
 
   const evaluateSingle = async (index: number) => {
-    const cv = cvs[index];
+    const cv = preparedCvs[index];
     startedCount += 1;
-    onProgress?.(startedCount, cvs.length);
+    onProgress?.(startedCount, preparedCvs.length);
 
     try {
       const partial = await callProviderRanking(
@@ -65,6 +74,7 @@ export const runHrRankingUseCase = async ({
           jobDescription,
           cvs: [cv],
           outputLocale,
+          rubric,
         },
         signal,
       );

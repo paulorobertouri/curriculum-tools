@@ -1,6 +1,6 @@
 /**
  * Visual radar/spider chart scorecard for candidate review results.
- * Uses pure SVG rendering — no charting library needed.
+ * Uses pure SVG rendering, no charting library needed.
  */
 import { useMemo } from 'react';
 
@@ -68,8 +68,8 @@ export function CandidateScorecard({
   ];
 
   return (
-    <section className='rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-3 shadow-sm'>
-      <div className='flex items-center justify-between'>
+    <section className='rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-4 shadow-sm'>
+      <div className='flex items-center justify-between gap-3'>
         <div>
           <p className='text-xs font-bold uppercase tracking-wide text-slate-500'>
             {t('scorecard.title')}
@@ -81,9 +81,9 @@ export function CandidateScorecard({
         <GradeBadge grade={scorecard.overallGrade} />
       </div>
 
-      <div className='mt-2 flex flex-col items-center gap-2 lg:flex-row'>
+      <div className='mt-3 flex flex-col items-center gap-4 lg:flex-row'>
         <RadarChart dimensions={dimensions} />
-        <div className='flex-1 space-y-2'>
+        <div className='w-full flex-1 space-y-2'>
           {dimensions.map(dimension => (
             <DimensionRow
               key={dimension.label}
@@ -102,7 +102,7 @@ function GradeBadge({ grade }: { grade: ScorecardData['overallGrade'] }) {
   const bgColor = GRADE_COLORS[grade] ?? 'bg-slate-500';
   return (
     <div
-      className={`flex h-14 w-14 items-center justify-center rounded-2xl ${bgColor} shadow-md`}
+      className={`flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl ${bgColor} shadow-md`}
     >
       <span className='text-xl font-black text-white'>{grade}</span>
     </div>
@@ -144,15 +144,17 @@ function DimensionRow({
   );
 }
 
-// Pure SVG radar chart
+// Pure SVG radar chart with generous padding so labels never clip or overlap
 function RadarChart({
   dimensions,
 }: {
   dimensions: Array<{ label: string; value: number }>;
 }) {
-  const size = 200;
-  const center = size / 2;
-  const maxRadius = 80;
+  const width = 320;
+  const height = 220;
+  const cx = width / 2;
+  const cy = height / 2;
+  const maxRadius = 66;
   const levels = 4;
   const count = dimensions.length;
   const angleStep = (2 * Math.PI) / count;
@@ -160,18 +162,17 @@ function RadarChart({
   const getPoint = (index: number, radius: number) => {
     const angle = angleStep * index - Math.PI / 2;
     return {
-      x: center + radius * Math.cos(angle),
-      y: center + radius * Math.sin(angle),
+      x: cx + radius * Math.cos(angle),
+      y: cy + radius * Math.sin(angle),
     };
   };
 
   const gridLevels = Array.from({ length: levels }, (_, i) => {
     const radius = ((i + 1) / levels) * maxRadius;
-    const points = Array.from({ length: count }, (_, j) => {
+    return Array.from({ length: count }, (_, j) => {
       const p = getPoint(j, radius);
       return `${p.x},${p.y}`;
     }).join(' ');
-    return points;
   });
 
   const dataPoints = dimensions.map((d, i) => {
@@ -182,49 +183,45 @@ function RadarChart({
   const dataPath = dataPoints.map(p => `${p.x},${p.y}`).join(' ');
 
   return (
-    <div className='flex-shrink-0'>
+    <div className='flex w-full max-w-[290px] flex-shrink-0 justify-center'>
       <svg
-        width={size}
-        height={size}
-        viewBox={`0 0 ${size} ${size}`}
-        className='drop-shadow-sm'
+        viewBox={`0 0 ${width} ${height}`}
+        className='h-auto w-full max-w-[290px] drop-shadow-sm'
+        role='img'
+        aria-label='Candidate scorecard radar chart'
       >
-        {/* Grid levels */}
         {gridLevels.map((points, i) => (
           <polygon
             key={`grid-${i}`}
             points={points}
             fill='none'
-            stroke='#e2e8f0'
+            stroke='#cbd5e1'
             strokeWidth='1'
           />
         ))}
 
-        {/* Axis lines */}
         {dimensions.map((_, i) => {
           const p = getPoint(i, maxRadius);
           return (
             <line
               key={`axis-${i}`}
-              x1={center}
-              y1={center}
+              x1={cx}
+              y1={cy}
               x2={p.x}
               y2={p.y}
-              stroke='#e2e8f0'
+              stroke='#cbd5e1'
               strokeWidth='1'
             />
           );
         })}
 
-        {/* Data polygon */}
         <polygon
           points={dataPath}
-          fill='rgba(6, 182, 212, 0.15)'
+          fill='rgba(6, 182, 212, 0.18)'
           stroke='#0891b2'
           strokeWidth='2'
         />
 
-        {/* Data points */}
         {dataPoints.map((p, i) => (
           <circle
             key={`point-${i}`}
@@ -237,17 +234,23 @@ function RadarChart({
           />
         ))}
 
-        {/* Labels */}
         {dimensions.map((d, i) => {
-          const p = getPoint(i, maxRadius + 18);
+          const angle = angleStep * i - Math.PI / 2;
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+          const labelRadius = maxRadius + (Math.abs(cos) > 0.5 ? 12 : 18);
+          const x = cx + labelRadius * cos;
+          const y = cy + labelRadius * sin;
+          const anchor = cos > 0.25 ? 'start' : cos < -0.25 ? 'end' : 'middle';
+
           return (
             <text
               key={`label-${i}`}
-              x={p.x}
-              y={p.y}
-              textAnchor='middle'
+              x={x}
+              y={y}
+              textAnchor={anchor}
               dominantBaseline='middle'
-              className='fill-slate-600 text-[10px] font-semibold'
+              className='fill-slate-600 text-[10px] font-bold'
             >
               {d.label}
             </text>

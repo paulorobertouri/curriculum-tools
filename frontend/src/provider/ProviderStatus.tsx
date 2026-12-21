@@ -40,7 +40,7 @@ export function ProviderStatus({
 
   if (isDemoMode || !config) {
     return (
-      <section className='border-b border-cyan-200/70 bg-cyan-50/80 px-4 py-3 shadow-sm backdrop-blur sm:px-6 lg:px-8'>
+      <section className='border-b border-cyan-200/70 bg-cyan-50/80 px-4 py-3 shadow-sm backdrop-blur sm:px-6 lg:px-8 no-print'>
         <div className='mx-auto flex w-full max-w-6xl flex-col gap-3 rounded-3xl border border-cyan-200 bg-white/95 px-4 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between'>
           <div className='flex items-start gap-3'>
             <Play className='mt-1 h-5 w-5 text-cyan-700' />
@@ -98,7 +98,7 @@ export function ProviderStatus({
   const providerRiskMessage = providerRiskKey ? t(providerRiskKey) : null;
 
   return (
-    <section className='border-b border-slate-200/70 bg-white/80 px-4 py-3 shadow-sm backdrop-blur sm:px-6 lg:px-8'>
+    <section className='border-b border-slate-200/70 bg-white/80 px-4 py-3 shadow-sm backdrop-blur sm:px-6 lg:px-8 no-print'>
       <div className='mx-auto flex w-full max-w-6xl flex-col gap-4 rounded-3xl border border-slate-200 bg-white/90 px-4 py-4 shadow-sm sm:flex-row sm:items-start sm:justify-between'>
         <div className='flex items-start gap-3'>
           <CheckCircle2 className='mt-1 h-5 w-5 text-emerald-600' />

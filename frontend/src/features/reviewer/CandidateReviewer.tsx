@@ -18,14 +18,18 @@ import {
   useState,
 } from 'react';
 
+import { AtsCheckPanel } from '@/common/AtsCheckPanel';
 import { List } from '@/common/List';
 import { LongTextBlock } from '@/common/LongTextBlock';
 import { MetricBar } from '@/common/MetricBar';
+import { PromptPreviewModal } from '@/common/PromptPreviewModal';
 import { ResultPanel } from '@/common/ResultPanel';
+import { RubricEditor } from '@/common/RubricEditor';
 import { Score } from '@/common/Score';
 import { TextArea } from '@/common/TextArea';
 import { TextField } from '@/common/TextField';
 import { AiConfig, CandidateReview } from '@/common/aiTypes';
+import { estimatePromptCost, formatEstimatedUsd } from '@/common/costEstimator';
 import { DEMO_CANDIDATE_INPUT, DEMO_CANDIDATE_REVIEW } from '@/common/demoData';
 import {
   downloadCandidateMarkdownFile,
@@ -38,9 +42,18 @@ import {
 } from '@/common/extractText';
 import { useI18n } from '@/common/i18n';
 import {
+  CandidateReviewHistoryEntry,
+  readReviewHistory,
+  saveReviewHistoryEntry,
+} from '@/common/reviewHistoryStorage';
+import {
   CandidateQualitySummary,
   buildCandidateQualitySummary,
 } from '@/common/reviewQuality';
+import {
+  DEFAULT_SCORING_RUBRIC,
+  ScoringRubricWeights,
+} from '@/common/scoringRubric';
 import { analyzeSkillGap } from '@/common/skillGapAnalysis';
 import { CandidateScorecard } from '@/features/reviewer/CandidateScorecard';
 import { InterviewSimulator } from '@/features/reviewer/InterviewSimulator';
@@ -53,7 +66,15 @@ import {
   removeCandidateCvDraft,
   toggleCandidateCvDraftPersistence,
 } from '@/features/reviewer/candidateDraftGateway';
-import { runCandidateReviewUseCase } from '@/features/reviewer/runCandidateReviewUseCase';
+import {
+  runCandidateReviewUseCase,
+  runCandidateToolkitUseCase,
+} from '@/features/reviewer/runCandidateReviewUseCase';
+import { buildCandidatePrompt } from '@/prompts/candidatePrompt';
+import {
+  isPromptRedactionEnabled,
+  sanitizePromptForProvider,
+} from '@/provider/providerUtils';
 import { isAbortError } from '@/provider/providerUtils';
 
 type CandidateReviewerProps = {
@@ -87,6 +108,15 @@ export function CandidateReviewer({
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFormCollapsed, setIsFormCollapsed] = useState(false);
+  const [includeToolkit, setIncludeToolkit] = useState(true);
+  const [rubric, setRubric] = useState<ScoringRubricWeights>({
+    ...DEFAULT_SCORING_RUBRIC,
+  });
+  const [showPromptPreview, setShowPromptPreview] = useState(false);
+  const [isGeneratingToolkit, setIsGeneratingToolkit] = useState(false);
+  const [history, setHistory] = useState<CandidateReviewHistoryEntry[]>(() =>
+    readReviewHistory(),
+  );
   const [activeTab, setActiveTab] = useState<'overview' | 'toolkit'>(
     'overview',
   );
@@ -201,12 +231,26 @@ export function CandidateReviewer({
           jobDescription,
           cvText,
           outputLocale: locale,
+          includeToolkit,
+          rubric,
         },
         controller.signal,
       );
       setPreviousResult(result);
       setResult(review);
       setIsFormCollapsed(true);
+      setHistory(
+        saveReviewHistoryEntry({
+          id: crypto.randomUUID(),
+          jobTitle,
+          jobDescription,
+          cvText,
+          providerLabel: config.provider,
+          model: config.model,
+          savedAt: new Date().toISOString(),
+          review,
+        }),
+      );
     } catch (processError) {
       if (isAbortError(processError)) return;
 
@@ -232,6 +276,72 @@ export function CandidateReviewer({
 
   const scoreDelta =
     result && previousResult ? result.score - previousResult.score : 0;
+
+  const outboundPrompt = useMemo(() => {
+    const raw = buildCandidatePrompt({
+      jobTitle,
+      jobDescription,
+      cvText,
+      outputLocale: locale,
+      includeToolkit: false,
+      rubric,
+    });
+    return sanitizePromptForProvider(
+      raw,
+      config ? isPromptRedactionEnabled(config) : true,
+    );
+  }, [jobTitle, jobDescription, cvText, locale, rubric, config]);
+
+  const costLabel = useMemo(() => {
+    if (!config || !cvText.trim()) return null;
+    return formatEstimatedUsd(
+      estimatePromptCost({
+        provider: config.provider,
+        model: config.model,
+        prompts: includeToolkit
+          ? [outboundPrompt, outboundPrompt]
+          : [outboundPrompt],
+      }),
+    );
+  }, [config, cvText, includeToolkit, outboundPrompt]);
+
+  const toolkitMissing =
+    !!result && !result.rewrittenCv && result.interviewQa.length === 0;
+
+  const handleGenerateToolkit = async () => {
+    if (!config || !result) return;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    setIsGeneratingToolkit(true);
+    setError(null);
+    try {
+      const toolkit = await runCandidateToolkitUseCase(
+        config,
+        { jobTitle, jobDescription, cvText, outputLocale: locale, rubric },
+        controller.signal,
+      );
+      setResult(current => (current ? { ...current, ...toolkit } : current));
+    } catch (toolkitError) {
+      if (isAbortError(toolkitError)) return;
+      setError(
+        toolkitError instanceof Error
+          ? toolkitError.message
+          : t('candidate.processError'),
+      );
+    } finally {
+      setIsGeneratingToolkit(false);
+    }
+  };
+
+  const handleRestoreHistory = (entry: CandidateReviewHistoryEntry) => {
+    setJobTitle(entry.jobTitle);
+    setJobDescription(entry.jobDescription);
+    setCvText(entry.cvText);
+    setPreviousResult(result);
+    setResult(entry.review);
+    setIsFormCollapsed(true);
+  };
 
   return (
     <div className='tool-stack'>
@@ -344,6 +454,19 @@ export function CandidateReviewer({
               ) : null}
             </div>
 
+            <AtsCheckPanel cvText={cvText} />
+            <RubricEditor value={rubric} onChange={setRubric} />
+
+            <label className='flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700'>
+              <input
+                type='checkbox'
+                checked={includeToolkit}
+                onChange={event => setIncludeToolkit(event.target.checked)}
+                className='h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500'
+              />
+              <span>{t('candidate.includeToolkit')}</span>
+            </label>
+
             {error ? <p className='error-message'>{error}</p> : null}
 
             <div className='mt-2 flex flex-wrap gap-2'>
@@ -371,9 +494,20 @@ export function CandidateReviewer({
                   {t('common.cancel')}
                 </button>
               ) : null}
+              <button
+                type='button'
+                onClick={() => setShowPromptPreview(true)}
+                disabled={!cvText.trim()}
+                className='status-button touch-target text-xs'
+              >
+                {t('candidate.previewPrompt')}
+              </button>
             </div>
             <p className='text-xs leading-5 text-slate-500'>
               {t('candidate.processHint')}
+              {costLabel
+                ? ` ${t('candidate.estimatedCost', { cost: costLabel })}`
+                : ''}
             </p>
           </form>
         )}
@@ -432,6 +566,14 @@ export function CandidateReviewer({
             <Download className='h-3 w-3' />
             {t('export.markdown')}
           </button>
+          <button
+            className='status-button touch-target text-xs'
+            type='button'
+            onClick={() => window.print()}
+          >
+            <Download className='h-3 w-3' />
+            {t('export.print')}
+          </button>
         </div>
 
         {activeTab === 'overview' && result && quality && (
@@ -478,7 +620,27 @@ export function CandidateReviewer({
           </div>
         )}
 
-        {activeTab === 'toolkit' && result && (
+        {activeTab === 'toolkit' && result && toolkitMissing && (
+          <div className='rounded-2xl border border-dashed border-cyan-300 bg-cyan-50/70 p-4 text-sm text-cyan-950'>
+            <p className='font-bold'>{t('candidate.toolkit.onDemandTitle')}</p>
+            <p className='mt-1'>{t('candidate.toolkit.onDemandHint')}</p>
+            <button
+              type='button'
+              onClick={handleGenerateToolkit}
+              disabled={isGeneratingToolkit}
+              className='submit-button touch-target mt-3'
+            >
+              {isGeneratingToolkit ? (
+                <Loader2 className='h-4 w-4 animate-spin' />
+              ) : (
+                <Sparkles className='h-4 w-4' />
+              )}
+              {t('candidate.toolkit.generate')}
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'toolkit' && result && !toolkitMissing && (
           <div className='space-y-2 animate-fade-in'>
             <ResumeBulletPlayground
               originalBullets={result.strengths}
@@ -496,6 +658,47 @@ export function CandidateReviewer({
           </div>
         )}
       </ResultPanel>
+
+      {history.length > 0 ? (
+        <section className='tool-panel no-print'>
+          <h3 className='text-sm font-black text-slate-950'>
+            {t('candidate.history.title')}
+          </h3>
+          <ul className='mt-2 grid gap-2 sm:grid-cols-2'>
+            {history.map(entry => (
+              <li
+                key={entry.id}
+                className='flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs'
+              >
+                <div className='min-w-0'>
+                  <p className='truncate font-bold text-slate-900'>
+                    {entry.jobTitle}
+                  </p>
+                  <p className='text-slate-500'>
+                    {entry.review.score.toFixed(1)}/10 · {entry.model} ·{' '}
+                    {new Date(entry.savedAt).toLocaleString()}
+                  </p>
+                </div>
+                <button
+                  type='button'
+                  className='status-button touch-target text-xs'
+                  onClick={() => handleRestoreHistory(entry)}
+                >
+                  {t('candidate.history.restore')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {showPromptPreview ? (
+        <PromptPreviewModal
+          prompt={outboundPrompt}
+          redactionEnabled={config ? isPromptRedactionEnabled(config) : true}
+          onClose={() => setShowPromptPreview(false)}
+        />
+      ) : null}
     </div>
   );
 }
