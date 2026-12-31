@@ -11,6 +11,7 @@ export function LanguageSelector({ compact = false }: LanguageSelectorProps) {
     'en-US': t('language.option.en'),
     'pt-BR': t('language.option.pt'),
     'es-ES': t('language.option.es'),
+    'fr-FR': t('language.option.fr'),
   };
 
   return (

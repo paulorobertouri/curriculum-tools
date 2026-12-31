@@ -43,7 +43,7 @@ export const runHrRankingUseCase = async ({
   jobTitle: string;
   jobDescription: string;
   cvs: HrCvInput[];
-  outputLocale?: 'en-US' | 'pt-BR' | 'es-ES';
+  outputLocale?: 'en-US' | 'pt-BR' | 'es-ES' | 'fr-FR';
   rubric?: ScoringRubricWeights;
   blindMode?: boolean;
   onProgress?(index: number, total: number): void;

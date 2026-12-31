@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { ReactNode, createContext, useContext, useMemo, useState } from 'react';
 
-export type Locale = 'en-US' | 'pt-BR' | 'es-ES';
+export type Locale = 'en-US' | 'pt-BR' | 'es-ES' | 'fr-FR';
 
 type Dictionary = Record<string, string>;
 
@@ -694,6 +694,23 @@ const dictionaries: Record<Locale, Dictionary> = {
     'candidate.playground.copyHint':
       'Copie isso para o seu currículo para quantificar o impacto.',
   },
+  'fr-FR': {
+    'language.label': 'Langue',
+    'language.option.en': 'Anglais (US)',
+    'language.option.pt': 'Portugais (Brésil)',
+    'language.option.es': 'Espagnol (Espagne)',
+    'language.option.fr': 'Français (France)',
+    'app.kicker': 'Outils de CV',
+    'app.badge': 'Workflow dans le navigateur',
+    'app.navLabel': 'Outils principaux',
+    'app.title': 'Outils IA pour candidats et RH',
+    'app.subtitle':
+      'Analysez un CV pour un poste ou classez plusieurs CV pour une description de poste. Le contenu est envoyé uniquement après avoir cliqué sur Traiter.',
+    'candidate.title': 'Lecteur de CV',
+    'candidate.process': 'Traiter',
+    'hr.title': 'Classement des CV',
+    'hr.process': 'Traiter',
+  },
   'es-ES': {
     'common.cancel': 'Cancelar',
     'language.label': 'Idioma',
@@ -1056,7 +1073,7 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 const readLocale = (): Locale => {
   const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
 
-  if (saved === 'en-US' || saved === 'pt-BR' || saved === 'es-ES') {
+  if (saved === 'en-US' || saved === 'pt-BR' || saved === 'es-ES' || saved === 'fr-FR') {
     return saved;
   }
 
