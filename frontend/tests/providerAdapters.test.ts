@@ -93,8 +93,8 @@ describe('provider adapters', () => {
       ok: true,
       json: async () => ({
         data: [
+          { id: 'gpt-6.1-terra' },
           { id: 'gpt-6-luna' },
-          { id: 'gpt-5.4-mini' },
           { id: 'whisper-1' },
           { id: 'dall-e-3' },
           { id: 'text-embedding-3-large' },
@@ -104,8 +104,8 @@ describe('provider adapters', () => {
     } as Response);
 
     await expect(openaiProvider.listModels?.(config)).resolves.toEqual([
-      'gpt-5.4-mini',
       'gpt-6-luna',
+      'gpt-6.1-terra',
     ]);
 
     expect(fetchMock).toHaveBeenCalledWith(
@@ -323,7 +323,7 @@ describe('provider adapters', () => {
       json: async () => ({
         models: [
           {
-            name: 'models/gemini-3.7-flash',
+            name: 'models/gemini-3.8-flash',
             supportedGenerationMethods: ['generateContent'],
           },
           {
@@ -344,7 +344,7 @@ describe('provider adapters', () => {
 
     await expect(
       geminiProvider.listModels?.({ ...config, provider: 'gemini' }),
-    ).resolves.toEqual(['gemini-3.7-flash']);
+    ).resolves.toEqual(['gemini-3.8-flash']);
 
     expect(fetchMock).toHaveBeenCalledWith(
       'https://generativelanguage.googleapis.com/v1beta/models',
@@ -406,7 +406,7 @@ describe('provider adapters', () => {
       claudeProvider.testConnection({
         ...config,
         provider: 'claude',
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
       }),
     ).resolves.toEqual({
       ok: true,
@@ -430,13 +430,13 @@ describe('provider adapters', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => ({
-        data: [{ id: 'claude-sonnet-5-5' }, { id: 'claude-haiku-5-5' }],
+        data: [{ id: 'claude-sonnet-5-6' }, { id: 'claude-haiku-5-5' }],
       }),
     } as Response);
 
     await expect(
       claudeProvider.listModels?.({ ...config, provider: 'claude' }),
-    ).resolves.toEqual(['claude-haiku-5-5', 'claude-sonnet-5-5']);
+    ).resolves.toEqual(['claude-haiku-5-5', 'claude-sonnet-5-6']);
   });
 
   it('calls Amazon Bedrock Converse API with region and optional proxy baseUrl', async () => {
@@ -451,7 +451,7 @@ describe('provider adapters', () => {
       bedrockProvider.testConnection({
         ...config,
         provider: 'bedrock',
-        model: 'us.anthropic.claude-sonnet-5-5',
+        model: 'us.anthropic.claude-sonnet-5-6',
         region: 'us-west-2',
       }),
     ).resolves.toEqual({
@@ -460,7 +460,7 @@ describe('provider adapters', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://bedrock-runtime.us-west-2.amazonaws.com/model/us.anthropic.claude-sonnet-5-5/converse',
+      'https://bedrock-runtime.us-west-2.amazonaws.com/model/us.anthropic.claude-sonnet-5-6/converse',
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({

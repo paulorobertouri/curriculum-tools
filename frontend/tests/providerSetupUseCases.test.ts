@@ -9,7 +9,7 @@ import {
 const config: AiConfig = {
   provider: 'openai',
   apiKey: 'key',
-  model: 'gpt-5.4-mini',
+  model: 'gpt-6-luna',
   savedAt: '2026-05-18T00:00:00.000Z',
 };
 

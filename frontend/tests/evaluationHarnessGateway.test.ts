@@ -10,7 +10,7 @@ vi.mock('@/common/evaluationHarnessStorage', () => ({
     {
       id: 'run-1',
       provider: 'openai',
-      model: 'gpt-5.4-mini',
+      model: 'gpt-6-luna',
       promptVersions: { candidate: 'v1' },
       ranAt: '2026-05-18T00:00:00.000Z',
       candidateRuns: [{ fixtureId: 'fixture-1', score: 8.5 }],

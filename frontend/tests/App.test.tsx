@@ -153,7 +153,7 @@ describe('App', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => ({
-        data: [{ id: 'gpt-4o-mini' }, { id: 'gpt-5.4-mini' }],
+        data: [{ id: 'gpt-6-luna' }, { id: 'gpt-6.1-terra' }],
       }),
     } as Response);
 
@@ -164,7 +164,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Fetch models' }));
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('gpt-4o-mini')).toBeVisible();
+      expect(screen.getByDisplayValue('gpt-6-luna')).toBeVisible();
     });
 
     expect(await screen.findByText('2 models fetched.')).toBeVisible();

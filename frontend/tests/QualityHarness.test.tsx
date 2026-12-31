@@ -10,7 +10,7 @@ const mockRuns = [
   {
     id: 'run-1',
     provider: 'openai',
-    model: 'gpt-4o',
+    model: 'gpt-6-luna',
     promptVersions: { candidatePrompt: 'v1', hrPrompt: 'v1' },
     ranAt: '2026-05-20T12:00:00.000Z',
     candidateRuns: [
@@ -42,7 +42,7 @@ describe('QualityHarness', () => {
   const config: AiConfig = {
     provider: 'openai',
     apiKey: 'dummy-key',
-    model: 'gpt-4o',
+    model: 'gpt-6-luna',
     savedAt: '2026-05-18T00:00:00.000Z',
   };
 

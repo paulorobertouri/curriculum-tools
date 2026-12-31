@@ -13,7 +13,7 @@ flowchart LR
   UI --> Redact["PII Redaction &<br/>Prompt Hardening"]
   UI --> Storage["Browser Storage<br/>(Memory default; opt-in Session/Local)"]
   Redact --> Providers["Provider Adapters<br/>(Structured JSON + Retry + Abort)"]
-  Providers -->|Responses API| OpenAI[OpenAI GPT-6 / GPT-5.4]
+  Providers -->|Responses API| OpenAI[OpenAI GPT-6]
   Providers -->|generateContent| Gemini[Google Gemini]
   Providers -->|Messages API| Claude[Anthropic Claude]
   Providers -->|Converse API| Bedrock[Amazon Bedrock / Proxy]

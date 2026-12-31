@@ -17,7 +17,7 @@ describe('runCandidateReviewUseCase', () => {
   const config: AiConfig = {
     provider: 'openai',
     apiKey: 'key',
-    model: 'gpt-4',
+    model: 'gpt-6-luna',
     savedAt: '2026-05-16',
   };
 

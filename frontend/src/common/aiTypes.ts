@@ -137,37 +137,27 @@ export const DEFAULT_MODELS: Record<AiProviderId, string> = {
 };
 
 export const SUGGESTED_MODELS: Record<AiProviderId, string[]> = {
-  openai: [
-    'gpt-6-luna',
-    'gpt-6.2-sol',
-    'gpt-6.3-astra',
-    'gpt-6.1-terra',
-    'gpt-5.4-mini',
-    'gpt-5.4',
-  ],
+  openai: ['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.3-astra'],
   gemini: [
     'gemini-3.5-flash-lite',
     'gemini-flash-lite-latest',
-    'gemini-3.7-flash',
     'gemini-3.8-flash',
     'gemini-flash-latest',
-    'gemini-3.1-pro-preview',
-    'gemini-2.5-flash',
-    'gemini-2.5-pro',
+    'gemini-4-neon',
+    'gemini-4-carbon',
   ],
   claude: [
     'claude-haiku-5-5',
-    'claude-sonnet-5-5',
-    'claude-opus-5-5',
+    'claude-sonnet-5-6',
+    'claude-opus-5-6',
     'claude-fable-5-2',
-    'claude-sonnet-4-6',
   ],
   bedrock: [
     'us.amazon.nova-micro-v1:0',
     'us.amazon.nova-lite-v1:0',
     'us.anthropic.claude-haiku-5-5',
     'global.anthropic.claude-haiku-5-5',
-    'us.anthropic.claude-sonnet-5-5',
+    'us.anthropic.claude-sonnet-5-6',
     'us.amazon.nova-pro-v1:0',
     'us.meta.llama3-3-70b-instruct-v1:0',
   ],

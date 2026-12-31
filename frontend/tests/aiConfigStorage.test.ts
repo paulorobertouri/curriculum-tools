@@ -127,7 +127,7 @@ describe('aiConfigStorage', () => {
       isAiConfig({
         provider: 'claude',
         apiKey: 'sk-ant-123',
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
         savedAt: '2026-12-20T00:00:00.000Z',
       }),
     ).toBe(true);
@@ -136,7 +136,7 @@ describe('aiConfigStorage', () => {
       isAiConfig({
         provider: 'bedrock',
         apiKey: 'abrk-live-123',
-        model: 'us.anthropic.claude-sonnet-5-5',
+        model: 'us.anthropic.claude-sonnet-5-6',
         region: 'us-east-1',
         savedAt: '2026-12-20T00:00:00.000Z',
       }),

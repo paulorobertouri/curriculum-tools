@@ -18,7 +18,7 @@ describe('runEvaluationHarnessUseCase', () => {
   const config: AiConfig = {
     provider: 'openai',
     apiKey: 'key',
-    model: 'gpt-5.4-mini',
+    model: 'gpt-6-luna',
     savedAt: '2026-05-18T00:00:00.000Z',
   };
 
@@ -44,7 +44,7 @@ describe('runEvaluationHarnessUseCase', () => {
     const run = await runEvaluationHarnessUseCase(config);
 
     expect(run.provider).toBe('openai');
-    expect(run.model).toBe('gpt-5.4-mini');
+    expect(run.model).toBe('gpt-6-luna');
     expect(run.id).toBeTypeOf('string');
     expect(run.ranAt).toBeTypeOf('string');
     expect(run.candidateRuns.length).toBeGreaterThan(0);
