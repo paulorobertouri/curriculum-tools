@@ -1,0 +1,80 @@
+/*
+ * POC design system tokens (Tailwind CSS v4).
+ * Source: templates/design-system/tokens.css. Copy this file into a POC (for example
+ * web/src/styles/tokens.css) and import it right after `@import 'tailwindcss';`.
+ * Every token becomes a Tailwind utility: bg-brand-600, rounded-card, text-body, w-sidebar, ...
+ */
+@theme {
+  /* Brand: one accent hue for primary actions, links and focus. */
+  --color-brand-50: oklch(0.962 0.018 272.3);
+  --color-brand-100: oklch(0.93 0.034 272.8);
+  --color-brand-500: oklch(0.585 0.233 277.1);
+  --color-brand-600: oklch(0.511 0.262 276.97);
+  --color-brand-700: oklch(0.457 0.24 277.02);
+
+  /* AI accent: reserved for AI surfaces (assistant header, launcher, AI-generated badges). */
+  --color-ai-from: oklch(0.541 0.281 293.01);
+  --color-ai-to: oklch(0.588 0.158 241.97);
+
+  /* Surfaces: the app chrome is neutral so the user's content stays the focus. */
+  --color-canvas: oklch(0.968 0.007 247.9);
+  --color-surface: oklch(1 0 0);
+  --color-line: oklch(0.929 0.013 255.5);
+
+  /* Radii: 4 px controls, 8 px cards and panels, 16 px floating surfaces and chat bubbles. */
+  --radius-control: 0.25rem;
+  --radius-card: 0.5rem;
+  --radius-float: 1rem;
+
+  /* Type scale: 14 px body, 12 px meta, 18 px panel titles, 20 px document title field. */
+  --text-meta: 0.75rem;
+  --text-body: 0.875rem;
+  --text-panel: 1.125rem;
+  --text-doc: 1.25rem;
+
+  /* Layout: the editor shell's fixed sizes. */
+  --spacing-topbar: 3.5rem;
+  --spacing-sidebar: 26rem;
+  --spacing-launcher: 3.5rem;
+
+  /* Motion: one duration for panels that open and close. */
+  --default-transition-duration: 200ms;
+  --ease-panel: cubic-bezier(0.2, 0, 0, 1);
+  /* Panels (AI sidebar, launcher) slide in; pair with motion-safe: so reduced motion skips it. */
+  --animate-panel-in: panel-in var(--default-transition-duration) var(--ease-panel);
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateX(1rem);
+    }
+  }
+}
+
+/* Plain-CSS mirror for sites that do not compile Tailwind. Tailwind projects use the @theme values above. */
+:root {
+  --color-brand-50: oklch(0.962 0.018 272.3);
+  --color-brand-100: oklch(0.93 0.034 272.8);
+  --color-brand-500: oklch(0.585 0.233 277.1);
+  --color-brand-600: oklch(0.511 0.262 276.97);
+  --color-brand-700: oklch(0.457 0.24 277.02);
+  --color-ai-from: oklch(0.541 0.281 293.01);
+  --color-ai-to: oklch(0.588 0.158 241.97);
+  --color-canvas: oklch(0.968 0.007 247.9);
+  --color-surface: oklch(1 0 0);
+  --color-line: oklch(0.929 0.013 255.5);
+  --radius-control: 0.25rem;
+  --radius-card: 0.5rem;
+  --radius-float: 1rem;
+  --text-meta: 0.75rem;
+  --text-body: 0.875rem;
+  --text-panel: 1.125rem;
+  --text-doc: 1.25rem;
+  --spacing-topbar: 3.5rem;
+  --spacing-sidebar: 26rem;
+  --spacing-launcher: 3.5rem;
+}
+
+@utility bg-ai {
+  background-image: linear-gradient(135deg, var(--color-ai-from), var(--color-ai-to));
+}
