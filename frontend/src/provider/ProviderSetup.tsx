@@ -1,4 +1,4 @@
-import { KeyRound, Loader2, Play, ShieldCheck, X } from 'lucide-react';
+import { Grid2X2, KeyRound, Loader2, Play, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { LanguageSelector } from '@/common/LanguageSelector';
@@ -261,10 +261,43 @@ export function ProviderSetup({
               ) : (
                 <span />
               )}
-              <div className='flex items-center gap-2'>
+              <nav
+                className='flex flex-wrap items-center justify-end gap-2'
+                aria-label='Paulo project navigation'
+              >
+                <details className='relative'>
+                  <summary
+                    className='status-button touch-target h-10 w-10 cursor-pointer list-none justify-center gap-2 p-0 lg:w-auto lg:px-3'
+                    aria-label='Open project navigation'
+                    title='Projects'
+                  >
+                    <Grid2X2 aria-hidden='true' className='h-4 w-4' />
+                    <span className='hidden text-xs lg:inline'>Projects</span>
+                  </summary>
+                  <div className='absolute right-0 z-50 mt-2 w-44 rounded-xl border border-slate-300 bg-white p-2 text-slate-950 shadow-xl dark:border-slate-600 dark:bg-slate-900 dark:text-white'>
+                    <a
+                      className='block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                      href='/'
+                    >
+                      Profile
+                    </a>
+                    <a
+                      className='block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                      href='/ai-image-detector/'
+                    >
+                      Image AI
+                    </a>
+                    <a
+                      className='block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                      href='/blog/en/'
+                    >
+                      Blog
+                    </a>
+                  </div>
+                </details>
                 <ThemeToggle />
                 <LanguageSelector compact />
-              </div>
+              </nav>
             </div>
             <span className='inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-black uppercase tracking-[0.18em] text-cyan-800'>
               <ShieldCheck className='h-4 w-4' />

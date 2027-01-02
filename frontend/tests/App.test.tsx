@@ -53,7 +53,10 @@ describe('App', () => {
     const user = userEvent.setup();
     renderApp();
 
-    await user.selectOptions(screen.getByLabelText('Language'), 'pt-BR');
+    await user.click(screen.getByLabelText('Language'));
+    await user.click(
+      screen.getByRole('button', { name: 'Português (Brasil)' }),
+    );
 
     expect(
       screen.getByRole('heading', { name: 'Curriculum Tools' }),
@@ -61,6 +64,19 @@ describe('App', () => {
     expect(
       screen.getByText(/Conecte OpenAI, Gemini, Claude, Amazon Bedrock/),
     ).toBeVisible();
+    await user.click(screen.getByLabelText('Idioma'));
+    expect(
+      screen.getByRole('button', { name: 'English (US)' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Português (Brasil)' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Español (México)' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Français (Canada)' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Testar e Salvar' }),
     ).toBeVisible();

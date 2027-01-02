@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { ReactNode, createContext, useContext, useMemo, useState } from 'react';
 
-export type Locale = 'en-US' | 'pt-BR' | 'es-ES' | 'fr-FR';
+export type Locale = 'en-US' | 'pt-BR' | 'es-MX' | 'fr-CA';
 
 type Dictionary = Record<string, string>;
 
@@ -14,7 +14,8 @@ const dictionaries: Record<Locale, Dictionary> = {
     'language.label': 'Language',
     'language.option.en': 'English (US)',
     'language.option.pt': 'Portuguese (Brazil)',
-    'language.option.es': 'Spanish (Spain)',
+    'language.option.es': 'Spanish (Mexico)',
+    'language.option.fr': 'French (Canada)',
     'app.kicker': 'Curriculum Tools',
     'app.badge': 'Browser-first workflow',
     'app.navLabel': 'Main tools',
@@ -354,7 +355,8 @@ const dictionaries: Record<Locale, Dictionary> = {
     'language.label': 'Idioma',
     'language.option.en': 'Inglês (EUA)',
     'language.option.pt': 'Português (Brasil)',
-    'language.option.es': 'Espanhol (Espanha)',
+    'language.option.es': 'Espanhol (México)',
+    'language.option.fr': 'Francês (Canadá)',
     'app.kicker': 'Curriculum Tools',
     'app.badge': 'Fluxo direto no navegador',
     'app.navLabel': 'Ferramentas principais',
@@ -694,12 +696,12 @@ const dictionaries: Record<Locale, Dictionary> = {
     'candidate.playground.copyHint':
       'Copie isso para o seu currículo para quantificar o impacto.',
   },
-  'fr-FR': {
+  'fr-CA': {
     'language.label': 'Langue',
     'language.option.en': 'Anglais (US)',
     'language.option.pt': 'Portugais (Brésil)',
-    'language.option.es': 'Espagnol (Espagne)',
-    'language.option.fr': 'Français (France)',
+    'language.option.es': 'Espagnol (Mexique)',
+    'language.option.fr': 'Français (Canada)',
     'app.kicker': 'Outils de CV',
     'app.badge': 'Workflow dans le navigateur',
     'app.navLabel': 'Outils principaux',
@@ -711,12 +713,13 @@ const dictionaries: Record<Locale, Dictionary> = {
     'hr.title': 'Classement des CV',
     'hr.process': 'Traiter',
   },
-  'es-ES': {
+  'es-MX': {
     'common.cancel': 'Cancelar',
     'language.label': 'Idioma',
     'language.option.en': 'Inglés (EE. UU.)',
     'language.option.pt': 'Portugués (Brasil)',
-    'language.option.es': 'Español (España)',
+    'language.option.es': 'Español (México)',
+    'language.option.fr': 'Francés (Canadá)',
     'app.kicker': 'Curriculum Tools',
     'app.badge': 'Flujo directo en el navegador',
     'app.navLabel': 'Herramientas principales',
@@ -1073,7 +1076,12 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 const readLocale = (): Locale => {
   const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
 
-  if (saved === 'en-US' || saved === 'pt-BR' || saved === 'es-ES' || saved === 'fr-FR') {
+  if (
+    saved === 'en-US' ||
+    saved === 'pt-BR' ||
+    saved === 'es-MX' ||
+    saved === 'fr-CA'
+  ) {
     return saved;
   }
 

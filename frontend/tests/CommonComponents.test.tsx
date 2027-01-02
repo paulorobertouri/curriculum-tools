@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Button } from '@/common/Button';
 import { Card } from '@/common/Card';
+import { LanguageSelector } from '@/common/LanguageSelector';
 import { List } from '@/common/List';
 import { LongTextBlock } from '@/common/LongTextBlock';
 import { MetricBar } from '@/common/MetricBar';
@@ -12,6 +13,29 @@ import { TextField } from '@/common/TextField';
 import { I18nProvider } from '@/common/i18n';
 
 describe('Common Components', () => {
+  describe('LanguageSelector', () => {
+    it('offers the four regional locales with stable option values', () => {
+      render(
+        <I18nProvider>
+          <LanguageSelector />
+        </I18nProvider>,
+      );
+
+      expect(
+        screen.getByText('English (US)').closest('button'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('Português (Brasil)').closest('button'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('Español (México)').closest('button'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('Français (Canada)').closest('button'),
+      ).toBeInTheDocument();
+    });
+  });
+
   describe('Button', () => {
     it('renders correctly with primary variant by default', () => {
       render(

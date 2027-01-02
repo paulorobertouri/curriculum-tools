@@ -25,7 +25,7 @@ export type CandidateReviewInput = {
   jobTitle: string;
   jobDescription: string;
   cvText: string;
-  outputLocale?: 'en-US' | 'pt-BR' | 'es-ES' | 'fr-FR';
+  outputLocale?: 'en-US' | 'pt-BR' | 'es-MX' | 'fr-CA';
   includeToolkit?: boolean;
   rubric?: ScoringRubricWeights;
 };
@@ -63,7 +63,7 @@ export type HrRankingInput = {
   jobTitle: string;
   jobDescription: string;
   cvs: HrCvInput[];
-  outputLocale?: 'en-US' | 'pt-BR' | 'es-ES' | 'fr-FR';
+  outputLocale?: 'en-US' | 'pt-BR' | 'es-MX' | 'fr-CA';
   rubric?: ScoringRubricWeights;
 };
 

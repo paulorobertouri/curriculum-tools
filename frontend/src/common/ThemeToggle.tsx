@@ -24,14 +24,16 @@ export function ThemeToggle() {
         theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
       }
       title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-      className='status-button touch-target px-3 text-xs no-print'
+      className='status-button touch-target h-10 w-10 justify-center gap-2 p-0 text-slate-950 lg:w-auto lg:px-3 no-print dark:text-white'
     >
       {theme === 'dark' ? (
         <Sun className='h-4 w-4 text-amber-400' />
       ) : (
         <Moon className='h-4 w-4 text-slate-600' />
       )}
-      <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+      <span className='hidden text-xs font-semibold lg:inline'>
+        {theme === 'dark' ? 'Dark' : 'Light'}
+      </span>
     </button>
   );
 }

@@ -1,4 +1,9 @@
-import { BriefcaseBusiness, FlaskConical, UserRound } from 'lucide-react';
+import {
+  BriefcaseBusiness,
+  FlaskConical,
+  Grid2X2,
+  UserRound,
+} from 'lucide-react';
 import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ErrorBoundary } from '@/common/ErrorBoundary';
@@ -294,10 +299,43 @@ export const App = () => {
                     </p>
                   </div>
                 </div>
-                <div className='flex flex-wrap items-center gap-2 sm:justify-end'>
+                <nav
+                  className='flex flex-wrap items-center gap-2 sm:justify-end'
+                  aria-label='Paulo project navigation'
+                >
+                  <details className='relative'>
+                    <summary
+                      className='status-button touch-target h-10 w-10 cursor-pointer list-none justify-center gap-2 p-0 lg:w-auto lg:px-3'
+                      aria-label='Open project navigation'
+                      title='Projects'
+                    >
+                      <Grid2X2 aria-hidden='true' className='h-4 w-4' />
+                      <span className='hidden text-xs lg:inline'>Projects</span>
+                    </summary>
+                    <div className='absolute right-0 z-50 mt-2 w-44 rounded-xl border border-slate-300 bg-white p-2 text-slate-950 shadow-xl dark:border-slate-600 dark:bg-slate-900 dark:text-white'>
+                      <a
+                        className='block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                        href='/'
+                      >
+                        Profile
+                      </a>
+                      <a
+                        className='block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                        href='/ai-image-detector/'
+                      >
+                        Image AI
+                      </a>
+                      <a
+                        className='block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                        href='/blog/en/'
+                      >
+                        Blog
+                      </a>
+                    </div>
+                  </details>
                   <ThemeToggle />
                   <LanguageSelector compact />
-                </div>
+                </nav>
               </div>
 
               <nav
